@@ -64,6 +64,7 @@
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.2 2"/>',
     science: '<path d="M9.5 3.5v6L4.8 17.6A2 2 0 0 0 6.5 20.5h11a2 2 0 0 0 1.7-2.9L14.5 9.5v-6"/><path d="M8.5 3.5h7"/><path d="M7.2 14.5h9.6"/>',
     search: '<circle cx="11" cy="11" r="6.2"/><path d="M15.6 15.6 20 20"/>',
+    shield: '<path d="M12 3.2 5 6v5.4c0 4.4 3 7.7 7 9 4-1.3 7-4.6 7-9V6z"/>',
     send: '<path d="M21 4 3 11l7.2 2.8L13 21z"/><path d="M21 4 10.2 13.8"/>',
     storage: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
     straighten: '<path d="M2.5 8.5h19v7h-19z"/><path d="M6.5 8.5v3M10 8.5v4M13.5 8.5v3M17 8.5v4"/>',

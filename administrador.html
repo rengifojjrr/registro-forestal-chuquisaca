@@ -8,8 +8,10 @@
 <meta name="theme-color" content="#003629">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/base.css">
+<link rel="stylesheet" href="app/forestal-ui.css">
 <script src="vendor/icons.js" defer></script>
 <script src="vendor/supabase.js" defer></script>
+<script src="app/forestal-ui.js" defer></script>
 <script src="vendor/maplibre-gl.js" defer></script>
 <link href="vendor/maplibre-gl.css" rel="stylesheet">
 <script src="vendor/qrcode.js" defer></script>
@@ -117,6 +119,7 @@
         <h2 class="section-title">Panel de control</h2>
         <div class="bento" id="dashBento"></div>
         <div class="card"><b>Registros por estado</b><div id="dashPorEstado" style="margin-top:8px;"></div></div>
+        <div class="card"><b>Actividad de campo por registrador</b><div id="dashActividad" style="margin-top:8px;"></div></div>
       </section>
 
       <section id="viewMapa" class="hidden">
@@ -297,7 +300,7 @@ document.getElementById('btnCerrarFichaModal').addEventListener('click', () => {
 });
 async function abrirFichaArbol(treeId){
   const { data, error } = await supabase.rpc('forest_get_tree_detail', { p_tree_id: treeId });
-  if(error || !data){ alert('No se pudo cargar la información del árbol.'); return; }
+  if(error || !data){ window.ForestalUI.toast('No se pudo cargar la información del árbol.', 'err'); return; }
   const t = data.tree;
   document.getElementById('fichaModalTitle').textContent = t.codigo_visible;
   const body = document.getElementById('fichaModalBody');
@@ -338,6 +341,29 @@ async function abrirFichaArbol(treeId){
   document.getElementById('fichaModal').classList.remove('hidden');
 }
 
+/**
+ * Actividad por registrador. Es el dato que el panel no mostraba y que hace
+ * falta para saber quien esta trabajando y donde se concentran los rechazos.
+ */
+function pintarActividadCampo(data){
+  const wrap = document.getElementById('dashActividad');
+  if(!wrap) return;
+  const filas = Object.entries(data.por_registrador || {})
+    .sort((a,b) => b[1] - a[1]);
+  if(!filas.length){
+    wrap.innerHTML = '<p class="hint">Todavía no hay actividad de campo registrada.</p>';
+    return;
+  }
+  const max = filas[0][1] || 1;
+  wrap.innerHTML = filas.map(([nombre, n]) => `
+    <div style="padding:7px 0;border-bottom:1px solid var(--border);">
+      <div class="row" style="justify-content:space-between;">
+        <span>${escapeHtml(nombre)}</span><b>${n}</b>
+      </div>
+      <div class="f-bar" style="margin-top:5px;"><i style="width:${(n/max*100).toFixed(1)}%;background:var(--primary);"></i></div>
+    </div>`).join('');
+}
+
 async function loadDashboard(){
   const { data, error } = await supabase.rpc('forest_dashboard_metrics');
   if(error){ document.getElementById('dashBento').innerHTML = `<div class="card">Error: ${escapeHtml(error.message)}</div>`; return; }
@@ -350,6 +376,7 @@ async function loadDashboard(){
     <div class="card"><div class="kpi-num">${data.coincidencia_ia_supervisor}%</div><div class="kpi-label">Coincidencia IA-supervisor</div></div>
     <div class="card"><div class="kpi-num">${data.baja_precision_gps}</div><div class="kpi-label">Baja precisión GPS</div></div>
   `;
+  pintarActividadCampo(data);
   const porEstado = document.getElementById('dashPorEstado');
   porEstado.innerHTML = Object.entries(data.por_estado||{}).map(([estado, n]) => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 0;">${badgeHtml(estado)}<b>${n}</b></div>`).join('') || '<p class="hint">Sin datos.</p>';
 }
@@ -449,7 +476,7 @@ async function loadUsuarios(){
   body.querySelectorAll('.toggle').forEach(t => t.addEventListener('click', async () => {
     const nuevo = t.dataset.activo !== 'true';
     const { error } = await supabase.rpc('forest_set_user_active', { p_user_id: t.dataset.uid, p_activo: nuevo });
-    if(error){ alert('Error: ' + error.message); return; }
+    if(error){ window.ForestalUI.toast('Error: ' + error.message, 'err'); return; }
     await loadUsuarios();
   }));
 }
@@ -538,7 +565,7 @@ async function subirFotoEspecie(speciesId, file){
   const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
   const path = `${speciesId}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;
   const { error } = await supabase.storage.from('forest-species-photos').upload(path, blob, { contentType: 'image/jpeg' });
-  if(error){ alert('No se pudo subir una foto de referencia: ' + error.message); return null; }
+  if(error){ window.ForestalUI.toast('No se pudo subir una foto de referencia: ' + error.message, 'err'); return null; }
   return path;
 }
 
@@ -546,14 +573,14 @@ document.getElementById('btnAgregarEspecie').addEventListener('click', async () 
   const comun = document.getElementById('especieComun').value.trim();
   const cientifico = document.getElementById('especieCientifico').value.trim() || null;
   const descripcion = document.getElementById('especieDescripcion').value.trim() || null;
-  if(!comun){ alert('El nombre común es obligatorio.'); return; }
+  if(!comun){ window.ForestalUI.toast('El nombre común es obligatorio.', 'warn'); return; }
   const btn = document.getElementById('btnAgregarEspecie');
   btn.disabled = true; btn.textContent = 'Guardando…';
   const { data: row, error } = await supabase.rpc('forest_upsert_species', {
     p_id: especieEditandoId, p_nombre_comun: comun, p_nombre_cientifico: cientifico,
     p_sinonimos: [], p_descripcion: descripcion, p_fotos: especieFotosExistentes,
   });
-  if(error){ btn.disabled = false; btn.textContent = '+ Guardar especie'; alert('Error: ' + error.message); return; }
+  if(error){ btn.disabled = false; btn.textContent = '+ Guardar especie'; window.ForestalUI.toast('Error: ' + error.message, 'err'); return; }
   const files = [...document.getElementById('especieFotos').files];
   if(files.length){
     const nuevasFotos = [...especieFotosExistentes];
@@ -590,9 +617,14 @@ async function loadSolicitudesEspecie(){
   wrap.querySelectorAll('[data-rechazar]').forEach(b => b.addEventListener('click', () => resolverSolicitudEspecie(b.dataset.rechazar, false)));
 }
 async function resolverSolicitudEspecie(id, aprobar){
-  if(!confirm(aprobar ? '¿Aprobar esta especie y agregarla al catálogo?' : '¿Rechazar esta solicitud?')) return;
+  const seguir = await window.ForestalUI.confirmar(
+    aprobar ? 'Aprobar especie' : 'Rechazar solicitud',
+    aprobar ? 'Se agregará al catálogo y quedará disponible para todos los registradores, también sin conexión.'
+            : 'La solicitud se marcará como rechazada. El supervisor podrá volver a proponerla.',
+    aprobar ? 'Aprobar' : 'Rechazar');
+  if(!seguir) return;
   const { error } = await supabase.rpc('forest_resolve_species_request', { p_request_id: id, p_aprobar: aprobar });
-  if(error){ alert('Error: ' + error.message); return; }
+  if(error){ window.ForestalUI.toast('Error: ' + error.message, 'err'); return; }
   await loadSolicitudesEspecie();
   await loadEspecies();
 }
@@ -612,7 +644,7 @@ function downloadFile(filename, content, mime){
 document.getElementById('btnExportCsv').addEventListener('click', async () => {
   const { data } = await supabase.rpc('forest_list_all_trees');
   const rows = (data||[]).map(d => d.tree);
-  if(!rows.length){ alert('Sin datos.'); return; }
+  if(!rows.length){ window.ForestalUI.toast('No hay datos que exportar.', 'warn'); return; }
   const cols = Object.keys(rows[0]);
   const csv = [cols.join(',')].concat(rows.map(r => cols.map(c => JSON.stringify(r[c] ?? '')).join(','))).join('\n');
   downloadFile('arboles.csv', csv, 'text/csv');

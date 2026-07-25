@@ -8,8 +8,10 @@
 <meta name="theme-color" content="#003629">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/base.css">
+<link rel="stylesheet" href="app/forestal-ui.css">
 <script src="vendor/icons.js" defer></script>
 <script src="vendor/supabase.js" defer></script>
+<script src="app/forestal-ui.js" defer></script>
 <script src="vendor/maplibre-gl.js" defer></script>
 <link href="vendor/maplibre-gl.css" rel="stylesheet">
 <style>
@@ -140,7 +142,7 @@
             <option value="REQUIERE_ESPECIALISTA">Requiere especialista</option>
           </select>
         </div>
-        <div class="card table-scroll"><table><thead><tr><th>Código</th><th>Registrador</th><th>Especie tentativa</th><th>Sugerencia IA</th><th>Estado</th></tr></thead>
+        <div class="card table-scroll"><table><thead><tr><th>Código</th><th>Antigüedad</th><th>Registrador</th><th>Especie tentativa</th><th>Sugerencia IA</th><th>Estado</th></tr></thead>
           <tbody id="bandejaBody"></tbody></table></div>
       </section>
 
@@ -288,6 +290,17 @@ async function loadResumen(){
   }
 }
 
+/**
+ * Antiguedad del expediente. El color permite priorizar de un vistazo sin
+ * tener que ordenar a mano: antes solo se veia la fecha de creacion.
+ */
+function antiguedadHtml(dias){
+  const d = Number(dias || 0);
+  const cls = d >= 5 ? 'RECHAZADO' : d >= 3 ? 'REQUIERE_CORRECCION' : 'BORRADOR';
+  const txt = d === 0 ? 'hoy' : d === 1 ? '1 día' : `${d} días`;
+  return `<span class="badge ${cls}">${window.ForestalUI.icon('schedule')}${txt}</span>`;
+}
+
 let bandejaAll = [];
 document.getElementById('buscarBandeja').addEventListener('input', renderBandeja);
 document.getElementById('filtroBandejaEstado').addEventListener('change', renderBandeja);
@@ -309,11 +322,13 @@ function renderBandeja(){
     }
     return true;
   });
+  filtered.sort((a,b) => (b.dias_pendiente||0) - (a.dias_pendiente||0));
   const body = document.getElementById('bandejaBody');
-  if(!filtered.length){ body.innerHTML = '<tr><td colspan="5" class="hint">Sin registros que coincidan.</td></tr>'; return; }
+  if(!filtered.length){ body.innerHTML = '<tr><td colspan="6" class="hint">Sin registros que coincidan.</td></tr>'; return; }
   body.innerHTML = filtered.map(p => `
     <tr class="clickable" data-id="${p.tree.id}">
       <td>${escapeHtml(p.tree.codigo_visible)}</td>
+      <td>${antiguedadHtml(p.dias_pendiente)}</td>
       <td>${escapeHtml(p.registrador_nombre||'—')}</td>
       <td>${escapeHtml(p.tree.nombre_comun_declarado||'—')}</td>
       <td>${p.prediccion ? escapeHtml(p.prediccion.common_name)+' ('+Math.round((p.prediccion.confidence||0)*100)+'%)' : 'No disponible'}</td>
@@ -386,15 +401,49 @@ function renderMapa(){
   }
 }
 
+const ESPECIE_FOTOS_BASE = `${SUPABASE_URL}/storage/v1/object/public/forest-species-photos/`;
+
+/**
+ * Muestra las fotos de referencia del catalogo junto a las del arbol, para que
+ * la confirmacion de especie sea una comparacion visual y no solo de nombres.
+ * El bucket de fotos de especies es publico, asi que no hacen falta URLs firmadas.
+ */
+function pintarComparacionCatalogo(tree, prediccion, species){
+  const wrap = document.getElementById('comparacionCatalogo');
+  if(!wrap) return;
+  const nombres = [tree.nombre_comun_declarado, prediccion?.common_name].filter(Boolean);
+  const norm = (x) => String(x||'').trim().toLowerCase();
+  const candidata = species.find(sp => nombres.some(n => norm(n) === norm(sp.nombre_comun)))
+    || species.find(sp => nombres.some(n => norm(sp.nombre_cientifico) && norm(n) === norm(sp.nombre_cientifico)));
+
+  if(!candidata){
+    wrap.innerHTML = `<div class="card"><div class="hint">${window.ForestalUI.icon('info')} La especie propuesta no está en el catálogo, así que no hay fotos de referencia con las que comparar.</div></div>`;
+    return;
+  }
+  const fotos = Array.isArray(candidata.fotos) ? candidata.fotos : [];
+  wrap.innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <b>Referencia del catálogo: ${escapeHtml(candidata.nombre_comun)}</b>
+        <span class="hint"><i>${escapeHtml(candidata.nombre_cientifico||'')}</i></span>
+      </div>
+      ${fotos.length
+        ? `<div class="photo-grid" style="margin-top:8px;">${fotos.map(f => `<img src="${ESPECIE_FOTOS_BASE}${escapeHtml(f)}" alt="Referencia de ${escapeHtml(candidata.nombre_comun)}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;background:var(--surface-container);">`).join('')}</div>`
+        : '<p class="hint" style="margin-top:8px;">Esta especie todavía no tiene fotos de referencia cargadas en el catálogo.</p>'}
+      ${candidata.descripcion ? `<p class="hint" style="margin-top:8px;">${escapeHtml(candidata.descripcion)}</p>` : ''}
+    </div>`;
+}
+
 async function openDetalle(treeId){
   const { data, error } = await supabase.rpc('forest_get_tree_detail', { p_tree_id: treeId });
-  if(error || !data){ alert('No se pudo cargar el detalle.'); return; }
+  if(error || !data){ window.ForestalUI.toast('No se pudo cargar el detalle.', 'err'); return; }
   const t = data.tree;
   const { data: species } = await supabase.rpc('forest_list_species');
   const content = document.getElementById('detalleContent');
   content.innerHTML = `
     <h2 class="section-title">${escapeHtml(t.codigo_visible)} ${badgeHtml(t.estado)}</h2>
     <div class="card"><b>Evidencia fotográfica</b><div class="photo-grid" id="detallePhotos" style="margin-top:8px;"></div></div>
+    <div id="comparacionCatalogo"></div>
     <div class="ai-compare">
       <div class="card box"><div class="hint">Especie declarada</div><b>${escapeHtml(t.nombre_comun_declarado||'—')}</b><div class="hint">${escapeHtml(t.nombre_cientifico_tentativo||'')}</div></div>
       <div class="card box"><div class="hint">Sugerencia IA</div><b>${data.predictions?.[0] ? escapeHtml(data.predictions[0].common_name) : 'No disponible'}</b><div class="hint">${data.predictions?.[0] ? Math.round((data.predictions[0].confidence||0)*100)+'% confianza' : ''}</div></div>
@@ -427,6 +476,8 @@ async function openDetalle(treeId){
       </div>
     </div>
   `;
+  pintarComparacionCatalogo(t, data.predictions?.[0], species || []);
+
   const photosWrap = document.getElementById('detallePhotos');
   if(!data.photos.length) photosWrap.innerHTML = '<p class="hint">Sin fotos.</p>';
   for(const p of data.photos){ const img = document.createElement('img'); signedUrl(p.storage_path).then(u=>{ if(u) img.src = u; }); photosWrap.appendChild(img); }
@@ -486,7 +537,7 @@ async function openDetalle(treeId){
         p_tree_id: t.id, p_nombre_comun: declarado, p_nombre_cientifico: t.nombre_cientifico_tentativo || null,
         p_comentario: 'Solicitado desde la revisión de ' + t.codigo_visible,
       });
-      if(error){ btn.disabled = false; btn.textContent = 'Solicitar al administrador que la agregue'; alert('No se pudo enviar la solicitud: ' + error.message); return; }
+      if(error){ btn.disabled = false; btn.textContent = 'Solicitar al administrador que la agregue'; window.ForestalUI.toast('No se pudo enviar la solicitud: ' + error.message, 'err'); return; }
       btn.textContent = 'Solicitud enviada ✓';
     });
   } else {
@@ -497,15 +548,23 @@ async function openDetalle(treeId){
     const comentario = document.getElementById('comentarioRevision').value.trim();
     if(t.estado === 'ENVIADO'){ await supabase.rpc('forest_open_for_review', { p_tree_id: t.id }); }
     const { error } = await supabase.rpc('forest_decide_review', { p_tree_id: t.id, p_decision: decision, p_comentario: comentario, p_especie_confirmada_id: especieSeleccionadaId });
-    if(error){ alert('Error: ' + error.message); return; }
-    alert('Decisión registrada.');
+    if(error){ window.ForestalUI.toast('Error: ' + error.message, 'err'); return; }
+    window.ForestalUI.toast('Decisión registrada.', 'ok');
     document.getElementById('btnVolverDetalle').click();
     await loadResumen();
   };
-  document.getElementById('btnAprobar').addEventListener('click', () => { if(confirm('¿Aprobar este registro?')) decide('aprobado'); });
-  document.getElementById('btnRechazar').addEventListener('click', () => { if(confirm('¿Rechazar este registro?')) decide('rechazado'); });
-  document.getElementById('btnDevolver').addEventListener('click', () => { if(confirm('¿Devolver para corrección?')) decide('devuelto'); });
-  document.getElementById('btnEspecialista').addEventListener('click', () => { if(confirm('¿Marcar como requiere especialista?')) decide('requiere_especialista'); });
+  document.getElementById('btnAprobar').addEventListener('click', async () => {
+    if(await window.ForestalUI.confirmar('Aprobar registro', 'El árbol quedará aprobado y su ficha pública pasará a ser visible con el código QR.', 'Aprobar')) decide('aprobado');
+  });
+  document.getElementById('btnRechazar').addEventListener('click', async () => {
+    if(await window.ForestalUI.confirmar('Rechazar registro', 'El registrador no podrá editarlo. Podrá pedirte una reconsideración.', 'Rechazar')) decide('rechazado');
+  });
+  document.getElementById('btnDevolver').addEventListener('click', async () => {
+    if(await window.ForestalUI.confirmar('Devolver para corrección', 'Vuelve al registrador para que lo corrija y lo reenvíe.', 'Devolver')) decide('devuelto');
+  });
+  document.getElementById('btnEspecialista').addEventListener('click', async () => {
+    if(await window.ForestalUI.confirmar('Derivar a especialista', 'Queda marcado como pendiente de criterio de un especialista.', 'Derivar')) decide('requiere_especialista');
+  });
 
   const visible = ['Resumen','Bandeja','Mapa','Historial'].find(v => !document.getElementById('view'+v).classList.contains('hidden'));
   if(visible) vistaAntesDeDetalle = visible.toLowerCase();

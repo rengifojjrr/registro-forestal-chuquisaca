@@ -10,6 +10,9 @@
 <script src="vendor/supabase.js" defer></script>
 <style>
   :root{ --primary:#003629; --primary-container:#1b4d3e; --border:#c0c9c3; --muted:#404945; --bg:#f8f9fa; --verde:#15803d; --verde-bg:#dcfce7; }
+  .privacidad{display:flex;gap:9px;align-items:flex-start;margin:0 18px 18px;padding:10px 12px;
+    background:var(--verde-bg);color:#0c3d1e;border-radius:8px;font-size:12.5px;line-height:1.45;}
+  .privacidad .ic{width:16px;height:16px;flex:none;margin-top:1px;}
   *{box-sizing:border-box;}
   body{margin:0;font-family:'Public Sans',sans-serif;background:var(--bg);color:#191c1d;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;}
   .material-symbols-outlined{vertical-align:middle;}
@@ -78,6 +81,11 @@ async function main(){
       <div class="row"><span>Condición</span><b>${escapeHtml(data.condicion || '—')}</b></div>
       <div class="row"><span>Ubicación aproximada</span><b>${data.lat_aprox}, ${data.lng_aprox}</b></div>
       <div class="row"><span>Fecha de registro</span><b>${new Date(data.creado).toLocaleDateString('es-ES')}</b></div>
+    </div>
+    <div class="privacidad">
+      <span class="material-symbols-outlined">shield</span>
+      <span>La ubicación se muestra redondeada a la zona. Las coordenadas exactas y los
+      datos de quien registró el árbol no son públicos.</span>
     </div>
   `;
 }

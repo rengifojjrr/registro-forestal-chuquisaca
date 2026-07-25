@@ -195,9 +195,7 @@
       <h2 class="section-title" id="homeGreeting">Hola</h2>
       <p class="hint">Resumen de tu actividad de registro.</p>
       <div id="homeEstadoSync"></div>
-      <div class="row" style="justify-content:flex-end;">
-        <button class="btn gold" id="btnNuevoDesdeHome"><span class="material-symbols-outlined">add</span> Registrar un árbol</button>
-      </div>
+      <button class="btn gold block" id="btnNuevoDesdeHome" style="margin-bottom:14px;"><span class="material-symbols-outlined">add</span> Registrar un árbol</button>
       <div class="bento" id="homeBento"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between;">
@@ -491,7 +489,9 @@ async function pintarEstadoSync(){
   if(r.conflictos > 0){
     caja.innerHTML = `<div class="warn-banner mal">${ic('warning')}<div><b>${r.conflictos} registro(s) necesitan tu decisión.</b> Cambiaron en el servidor mientras estabas sin conexión. <button class="btn small outline" id="irACola" style="margin-top:6px;">Revisar ahora</button></div></div>`;
   } else if(!navigator.onLine){
-    caja.innerHTML = `<div class="warn-banner">${ic('cloud_off')}<div><b>Sin conexión.</b> Puedes seguir registrando con normalidad. ${r.enCola > 0 ? `Hay ${r.enCola} registro(s) guardados que se enviarán solos.` : 'No tienes nada pendiente de enviar.'}</div></div>`;
+    caja.innerHTML = r.enCola > 0
+      ? `<div class="warn-banner">${ic('schedule')}<div><b>${r.enCola} registro(s) guardados en el teléfono.</b> Se enviarán solos en cuanto haya señal.</div></div>`
+      : '';
   } else if(r.enCola > 0){
     caja.innerHTML = `<div class="warn-banner info">${ic('sync','spin')}<div>Enviando ${r.enCola} registro(s) al servidor…</div></div>`;
   } else {
@@ -696,7 +696,7 @@ async function loadCola(){
 
   wrap.innerHTML = `
     ${!navigator.onLine
-      ? `<div class="warn-banner">${ic('cloud_off')}<div><b>Sin conexión.</b> Todo lo pendiente se enviará solo al recuperar señal.</div></div>`
+      ? `<div class="warn-banner">${ic('schedule')}<div>Todo lo pendiente se enviará solo al recuperar señal. No hace falta que hagas nada.</div></div>`
       : (r.enCola > 0
         ? `<div class="warn-banner info">${ic('sync','spin')}<div>Enviando… puedes cerrar la app, continúa después.</div></div>`
         : `<div class="warn-banner ok">${ic('cloud_done')}<div>No queda nada por enviar.</div></div>`)}

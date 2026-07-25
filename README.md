@@ -28,8 +28,16 @@ usar el sistema con datos reales.
 ## Arquitectura
 
 Tres páginas HTML independientes (una por rol), sin build ni framework,
-publicadas como archivos estáticos. Backend 100% en Supabase (mismo proyecto
-que ya usa el resto de este repositorio, con prefijo de tablas `forest_`):
+publicadas como archivos estáticos. **Todas las dependencias se sirven desde
+este mismo repositorio** (`vendor/`): supabase-js, MapLibre, qrcode-generator y
+la tipografía Public Sans. No queda ninguna petición a CDN externos — es lo que
+permite que la app abra sin conexión. Los iconos son SVG en línea
+(`vendor/icons.js`) en vez de la fuente Material Symbols, que no se puede
+recortar porque cada icono se resuelve por ligadura y todos los nombres
+comparten letras (el cierre arrastra los 6.591 glifos, 3,9 MB).
+
+Backend 100% en Supabase (mismo proyecto que ya usa el resto de este
+repositorio, con prefijo de tablas `forest_`):
 
 - **Auth**: Supabase Auth (email + contraseña), sin registro público — los
   usuarios los crea el administrador.
@@ -88,6 +96,61 @@ Si Gemini falla por cualquier razón (cuota agotada, imagen no reconocible,
 etc.), cae automáticamente a una sugerencia de respaldo sin interrumpir el
 registro — nunca bloquea el envío.
 
+## Funcionamiento sin conexión
+
+La app del registrador es **local-first**: cada registro nace en el teléfono y
+el servidor lo confirma después. Se puede trabajar una jornada entera sin señal.
+
+**Dónde se guarda.** IndexedDB, en dos bases separadas a propósito:
+
+- `forestal-ref-v1` — compartida por dispositivo. Solo el catálogo de especies
+  (dato público), así que si tres voluntarios usan el mismo teléfono se
+  descarga una vez.
+- `forestal-u-<idUsuario>` — una por persona: sus árboles, sus fotos y su cola
+  de envío. El aislamiento es físico, no un filtro por columna: al cerrar
+  sesión se puede borrar entera sin tocar la del compañero.
+
+**El código oficial nunca se inventa en el teléfono.** `forest_next_codigo` es
+una secuencia atómica de la base de datos; generarlo en el cliente produciría
+códigos duplicados en cuanto dos voluntarios registraran a la vez. Sin conexión
+el árbol muestra una referencia provisional corta (`L-4F2A`) y el código real
+(`PDE-2026-000042`) llega al sincronizar.
+
+**Sincronización por estado, no por lista de acciones.** Se envía el estado
+final del registro en una sola llamada idempotente (`forest_sync_tree`, con el
+UUID local como clave). Un envío interrumpido se reintenta sin duplicar, y
+varias ediciones seguidas se funden en un solo envío. Orden por registro:
+alta/edición → fotos → envío a revisión; no se marca como sincronizado hasta
+confirmar los tres pasos.
+
+**Conflictos: nunca se pierde nada.** El teléfono recuerda cómo estaba el
+registro en el servidor la última vez que lo vio. Si el supervisor lo cambió
+mientras no había señal, no se sobrescribe: se guardan las dos versiones, se
+resaltan los campos que difieren y decide la persona. La versión descartada
+queda en la auditoría. Si el registro ya salió de manos del registrador
+(aprobado, en revisión…), el servidor manda y el teléfono no lo reescribe ni
+forzando.
+
+**La IA no bloquea.** El reconocimiento por foto necesita conexión, así que sin
+señal queda en cola y se ejecuta solo al reconectar. Mientras tanto se puede
+elegir del catálogo descargado, con buscador y sinónimos, y se ofrecen las
+especies más frecuentes registradas a menos de 500 m — una pista estadística,
+presentada como tal, no un reconocimiento visual.
+
+**Sesión sin conexión.** Sin red no se puede validar el token contra el
+servidor. Se reabre la última sesión verificada dentro de una ventana de **30
+días**; pasado ese plazo hace falta reconectar. El primer inicio de sesión en un
+teléfono siempre necesita conexión.
+
+**Espacio.** La pantalla «Cola» muestra qué falta por subir y cuánto ocupa. Solo
+se puede liberar lo que el servidor ya confirmó: lo pendiente no se borra nunca.
+La app pide `navigator.storage.persist()` para que el navegador no desaloje la
+cola.
+
+**Mapa sin conexión.** El service worker guarda los mosaicos ya visitados, así
+que las zonas recorridas se siguen viendo. Un mapa base completo del área
+(paquete PMTiles de decenas de MB) queda pendiente.
+
 ## Matriz de permisos (resumen)
 
 | Acción | Registrador | Supervisor | Administrador |
@@ -137,11 +200,32 @@ rechaza desde "Especies"; al aprobarla se crea automáticamente la entrada en
   beta a propósito.
 - La detección de duplicados cercanos es manual (el supervisor la revisa
   por ubicación/fotos); no hay una alerta automática todavía.
-- El PWA (manifiesto + ícono + service worker) cachea solo el cascarón de
-  la app para instalación en el teléfono; no hay funcionamiento offline
-  real de la captura (los datos siempre se guardan contra Supabase en vivo).
-- No se generó suite de pruebas automatizadas dentro del repo (sí se probó
-  manualmente el flujo completo extremo a extremo contra el backend real).
+- El mapa base necesita conexión la primera vez: sin señal solo se ven los
+  mosaicos ya visitados.
+- El reconocimiento por IA no funciona sin conexión (queda en cola). No existe
+  un modelo de especies venezolanas que quepa en el teléfono, así que no se
+  finge lo contrario.
+- Las páginas de supervisor y administrador se benefician del arranque sin
+  conexión, pero sus operaciones (aprobar, gestionar usuarios) siguen
+  necesitando red: son decisiones que deben quedar registradas en el servidor.
+- Probado en navegador de escritorio y emulación móvil; falta una pasada en
+  teléfonos Android e iPhone reales.
+
+## Pruebas
+
+```bash
+npm install
+npm run servir      # en otra terminal
+npm test
+```
+
+| Prueba | Qué verifica |
+|---|---|
+| `tests/01-arranque-sin-conexion.mjs` | Las 4 páginas cargan sin ninguna petición externa y siguen abriendo en modo avión tras registrar el service worker. |
+| `tests/02-registro-sin-conexion.mjs` | Captura completa sin señal, supervivencia a la recarga, sincronización automática, idempotencia y resolución de conflictos. Corre contra un backend simulado (`tests/backend-simulado.js`): determinista, sin red y sin crear árboles de prueba en producción. |
+
+`tests/proxy-conectar.mjs` solo hace falta en entornos donde el navegador no
+tiene salida directa a internet.
 
 ## Exportar / migrar datos
 
