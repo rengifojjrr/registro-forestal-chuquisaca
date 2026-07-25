@@ -8,8 +8,12 @@
 <meta name="theme-color" content="#003629">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/base.css">
+<link rel="stylesheet" href="app/forestal-ui.css">
 <script src="vendor/icons.js" defer></script>
 <script src="vendor/supabase.js" defer></script>
+<script src="app/forestal-db.js" defer></script>
+<script src="app/forestal-sync.js" defer></script>
+<script src="app/forestal-ui.js" defer></script>
 <style>
   :root{
     --primary:#003629; --primary-container:#1b4d3e; --on-primary:#ffffff; --on-primary-container:#9ed1bd;
@@ -22,52 +26,55 @@
   *{box-sizing:border-box;}
   html,body{overflow-x:hidden;}
   body{margin:0;font-family:'Public Sans',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);}
-  .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;vertical-align:middle;font-size:20px;}
   .hidden{display:none !important;}
   button{font-family:inherit;cursor:pointer;}
   input,select,textarea{font-family:inherit;}
 
   /* Login */
-  #loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  #loginView{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;
     background:linear-gradient(135deg,#f8f9fa 0%,#e1e3e4 100%);}
   .login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:420px;width:100%;padding:32px 28px;box-shadow:0 4px 24px rgba(0,0,0,.06);}
   .login-card h1{color:var(--primary);font-size:22px;margin:12px 0 2px;}
   .login-card .sub{color:var(--muted);font-size:13.5px;margin-bottom:22px;}
   .brand-icon{width:48px;height:48px;border-radius:50%;background:var(--primary-container);display:flex;align-items:center;justify-content:center;}
-  .brand-icon .material-symbols-outlined{color:var(--on-primary-container);font-size:26px;}
+  .brand-icon .ic{color:var(--on-primary-container);width:26px;height:26px;}
   .field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
   .field label{font-size:12.5px;color:var(--muted);font-weight:600;}
-  .field input{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;}
-  .field input:focus{outline:2px solid var(--primary-container);outline-offset:1px;}
-  .btn{border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .field input{padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;}
+  .field input:focus,.field-full:focus,select:focus{outline:2px solid var(--primary-container);outline-offset:1px;}
+  .btn{border:1px solid var(--primary);background:var(--primary);color:#fff;border-radius:8px;padding:12px 16px;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
   .btn.block{width:100%;}
   .btn.outline{background:#fff;color:var(--primary);}
   .btn.danger{background:#fff;color:var(--rojo);border-color:var(--rojo);}
   .btn.gold{background:var(--gold);border-color:var(--gold);color:#20200a;}
-  .btn:disabled{opacity:.5;cursor:not-allowed;}
-  .btn.small{padding:6px 10px;font-size:12.5px;}
-  .hint{font-size:12px;color:var(--muted);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn.small{padding:7px 11px;font-size:12.5px;}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .hint{font-size:12.5px;color:var(--muted);}
   .err{background:var(--rojo-bg);color:var(--rojo);padding:9px 12px;border-radius:8px;font-size:13px;margin-top:8px;}
   .demo-hint{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);text-align:center;}
 
   /* App shell */
-  header.appbar{background:var(--surface);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:40;}
-  header.appbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--primary);font-size:15px;}
-  main.appmain{max-width:760px;margin:0 auto;padding:16px 16px 90px;min-height:calc(100vh - 56px);}
+  header.appbar{background:var(--surface);border-bottom:1px solid var(--border);min-height:56px;display:flex;align-items:center;gap:8px;padding:8px 14px;position:sticky;top:0;z-index:40;}
+  header.appbar .brand{display:flex;align-items:center;gap:7px;font-weight:700;color:var(--primary);font-size:15px;}
+  header.appbar .spacer{flex:1;}
+  main.appmain{max-width:760px;margin:0 auto;padding:16px 16px 96px;min-height:calc(100vh - 56px);}
   nav.bottomnav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40;}
-  nav.bottomnav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:10.5px;padding:6px 10px;border-radius:10px;}
+  nav.bottomnav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:10.5px;padding:7px 10px;border-radius:10px;position:relative;}
   nav.bottomnav button.active{color:var(--primary);background:var(--secondary-container);}
+  nav.bottomnav .dot{position:absolute;top:4px;right:6px;min-width:16px;height:16px;border-radius:9px;background:var(--ambar);color:#241a00;font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;}
+  nav.bottomnav .dot.alerta{background:var(--rojo);color:#fff;}
 
   .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
-  h2.section-title{font-size:18px;color:var(--primary);margin:4px 0 4px;}
+  h2.section-title{font-size:19px;color:var(--primary);margin:4px 0;}
   .bento{display:flex;gap:10px;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
   .bento .card{margin:0;flex:0 0 140px;min-width:140px;}
-  .kpi-num{font-size:30px;font-weight:700;color:var(--primary);}
+  .kpi-num{font-size:30px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums;}
   .kpi-label{font-size:12px;color:var(--muted);}
 
   .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
-  .badge .material-symbols-outlined{font-size:14px;}
+  .badge .ic{width:14px;height:14px;}
   .badge.BORRADOR{background:var(--gris-bg);color:var(--gris);}
   .badge.ENVIADO{background:var(--azul-bg);color:var(--azul);}
   .badge.EN_REVISION{background:var(--ambar-bg);color:var(--ambar);}
@@ -77,51 +84,64 @@
   .badge.RECHAZADO{background:var(--rojo-bg);color:var(--rojo);}
   .badge.ARCHIVADO{background:var(--gris-bg);color:var(--gris);}
 
-  .tree-item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer;}
+  .tree-item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-top:0;}
   .tree-item:last-child{border-bottom:none;}
-  .tree-item img{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--surface-container);}
-  .tree-item .thumb-placeholder{width:52px;height:52px;border-radius:8px;background:var(--surface-container);display:flex;align-items:center;justify-content:center;color:var(--muted);}
+  .tree-item img{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--surface-container);flex:none;}
+  .tree-item .thumb-placeholder{width:52px;height:52px;border-radius:8px;background:var(--surface-container);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;}
   .tree-item .info{flex:1;min-width:0;}
   .tree-item .info .cod{font-weight:600;font-size:14px;}
-  .tree-item .info .sub{font-size:12px;color:var(--muted);}
+  .tree-item .info .sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tree-item .estados{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
 
-  /* Wizard */
+  /* Fichas de filtro */
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{border:1px solid var(--border);background:#fff;border-radius:20px;padding:8px 14px;font-size:13px;white-space:nowrap;line-height:1.2;color:var(--text);}
+  .chip.selected{background:var(--primary-container);border-color:var(--primary-container);color:var(--on-primary-container);font-weight:600;}
+
+  /* Asistente */
   .progress-track{background:var(--surface-container);border-radius:6px;height:6px;overflow:hidden;flex:1;}
   .progress-fill{background:var(--primary);height:100%;transition:width .3s;}
-  .photo-slot{border:2px dashed var(--border);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:140px;text-align:center;position:relative;overflow:hidden;background:var(--surface);}
+  .photo-slot{border:2px dashed var(--border);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:140px;text-align:center;position:relative;overflow:hidden;background:var(--surface);width:100%;}
   .photo-slot.filled{border-style:solid;border-color:var(--primary-container);padding:0;}
   .photo-slot img{width:100%;height:140px;object-fit:cover;}
-  .photo-slot .retake{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:20px;padding:4px 10px;font-size:11px;}
+  .photo-slot .retake{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:20px;padding:5px 11px;font-size:11px;}
+  .photo-slot .guardada{position:absolute;top:6px;left:6px;background:rgba(255,255,255,.92);border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;color:var(--verde);display:flex;align-items:center;gap:3px;}
+  .photo-slot .guardada .ic{width:12px;height:12px;}
   .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .condicion-chips{display:flex;gap:8px;flex-wrap:wrap;}
-  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
-  .chip{border:1px solid var(--border);background:#fff;border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;line-height:1.2;}
-  .chip.selected{background:var(--primary-container);border-color:var(--primary-container);color:var(--on-primary-container);font-weight:600;}
   .gps-box{display:flex;align-items:center;gap:14px;}
   .gps-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
   .gps-dot.good{background:var(--verde);} .gps-dot.mid{background:var(--ambar);} .gps-dot.bad{background:var(--rojo);} .gps-dot.none{background:var(--border);}
-  .field-full{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;}
+  .field-full{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;font-size:15px;}
   textarea.field-full{min-height:80px;resize:vertical;}
+  select{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff;color:var(--text);}
   .ai-card{border-left:4px solid var(--primary-container);}
   .conf-ring{position:relative;width:56px;height:56px;flex-shrink:0;}
   .conf-ring svg{transform:rotate(-90deg);}
   .conf-ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--primary);}
-  .alt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 4px;border-top:1px solid var(--border);background:none;border-left:none;border-right:none;border-bottom:none;text-align:left;font-size:13.5px;color:var(--text);cursor:pointer;}
-  .alt-row:hover, .alt-row:active{background:var(--secondary-container);}
+  .alt-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 4px;border-top:1px solid var(--border);background:none;border-left:none;border-right:none;border-bottom:none;text-align:left;font-size:13.5px;color:var(--text);}
+  .alt-row:hover,.alt-row:active{background:var(--secondary-container);}
   .warn-banner{display:flex;gap:10px;background:var(--ambar-bg);color:#5c3a00;padding:10px 12px;border-radius:8px;font-size:13px;margin-top:10px;}
-  .summary-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
+  .warn-banner.info{background:var(--azul-bg);color:#10306e;}
+  .warn-banner.ok{background:var(--verde-bg);color:#0c3d1e;}
+  .warn-banner.mal{background:var(--rojo-bg);color:#7a1414;}
+  .warn-banner .ic{flex:none;margin-top:1px;}
+  .summary-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
   .summary-row:last-child{border-bottom:none;}
-
-  @media (max-width:480px){ .photo-grid{grid-template-columns:1fr 1fr;} }
+  .lista-especies{max-height:210px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;margin-top:8px;}
+  .lista-especies button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:#fff;font-size:13.5px;}
+  .lista-especies button:last-child{border-bottom:0;}
+  .lista-especies button:hover{background:var(--secondary-container);}
 </style>
 </head>
 <body>
 
 <div id="loginView">
-  <div class="login-card">
+  <div class="login-card" id="loginCard">
     <div class="brand-icon"><span class="material-symbols-outlined">forest</span></div>
     <h1>Registro Forestal Beta</h1>
     <div class="sub">Identidad digital y supervisión de árboles — acceso Registrador</div>
+    <div id="loginOffline"></div>
     <form id="loginForm">
       <div class="field">
         <label for="loginEmail">Correo</label>
@@ -165,6 +185,8 @@
 <div id="appShell" class="hidden">
   <header class="appbar">
     <div class="brand"><span class="material-symbols-outlined">forest</span> Registro Forestal</div>
+    <div class="spacer"></div>
+    <span id="syncPill"></span>
     <button class="btn outline small" id="btnLogout">Salir</button>
   </header>
   <main class="appmain">
@@ -172,13 +194,14 @@
     <section id="viewHome">
       <h2 class="section-title" id="homeGreeting">Hola</h2>
       <p class="hint">Resumen de tu actividad de registro.</p>
+      <div id="homeEstadoSync"></div>
       <div class="row" style="justify-content:flex-end;">
-        <button class="btn gold" id="btnNuevoDesdeHome"><span class="material-symbols-outlined">add</span> Nuevo registro</button>
+        <button class="btn gold" id="btnNuevoDesdeHome"><span class="material-symbols-outlined">add</span> Registrar un árbol</button>
       </div>
       <div class="bento" id="homeBento"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between;">
-          <b>Atención requerida</b>
+          <b>Necesitan tu atención</b>
         </div>
         <div id="homeAtencion"><p class="hint">Cargando…</p></div>
       </div>
@@ -189,24 +212,20 @@
       <div class="row" style="margin-bottom:10px;">
         <input type="search" id="buscarMisRegistros" class="field-full" placeholder="Buscar por código o especie…" style="flex:1;min-width:160px;">
       </div>
+      <div class="chip-row" id="filtrosMisRegistros" style="margin-bottom:10px;"></div>
       <div class="row" style="margin-bottom:10px;">
-        <select id="filtroMisRegistros">
-          <option value="">Todos los estados</option>
-          <option value="BORRADOR">Borrador</option>
-          <option value="ENVIADO">Enviado</option>
-          <option value="EN_REVISION">En revisión</option>
-          <option value="REQUIERE_CORRECCION">Requiere corrección</option>
-          <option value="REQUIERE_ESPECIALISTA">Requiere especialista</option>
-          <option value="APROBADO">Aprobado</option>
-          <option value="RECHAZADO">Rechazado</option>
-        </select>
-        <select id="ordenMisRegistros">
+        <select id="ordenMisRegistros" aria-label="Orden">
           <option value="recientes">Más recientes primero</option>
           <option value="antiguos">Más antiguos primero</option>
         </select>
         <button type="button" class="btn outline small" id="btnToggleVistaMis"><span class="material-symbols-outlined">view_agenda</span> Agrupar por estado</button>
       </div>
       <div id="listaMisRegistrosWrap"></div>
+    </section>
+
+    <section id="viewCola" class="hidden">
+      <h2 class="section-title">Cola de envío</h2>
+      <div id="colaContent"></div>
     </section>
 
     <section id="viewDetalle" class="hidden">
@@ -225,8 +244,9 @@
         <span class="hint" id="wizardStepLabel" style="white-space:nowrap;">Paso 1 de 5</span>
       </div>
       <div id="wizardStepContent" style="margin-top:14px;"></div>
-      <div class="row" style="margin-top:18px;justify-content:space-between;">
+      <div class="f-wizard-foot">
         <button class="btn outline" id="btnWizardBack">Atrás</button>
+        <span class="f-grow"></span>
         <button class="btn" id="btnWizardNext">Siguiente <span class="material-symbols-outlined">arrow_forward</span></button>
       </div>
     </section>
@@ -234,8 +254,9 @@
   </main>
   <nav class="bottomnav">
     <button data-view="home" class="active"><span class="material-symbols-outlined">home</span>Inicio</button>
-    <button data-view="nuevo"><span class="material-symbols-outlined">add_circle</span>Registro</button>
+    <button data-view="nuevo"><span class="material-symbols-outlined">add_circle</span>Registrar</button>
     <button data-view="mis"><span class="material-symbols-outlined">folder</span>Mis registros</button>
+    <button data-view="cola"><span class="material-symbols-outlined">sync</span>Cola<span class="dot hidden" id="colaDot"></span></button>
   </nav>
 </div>
 
@@ -246,18 +267,29 @@ const SUPABASE_URL = 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const UI = window.ForestalUI;
+const DB = window.ForestalDB;
+const escapeHtml = UI.escapeHtml;
+const ic = UI.icon;
+
 const ESTADO_LABEL = { BORRADOR:'Borrador', ENVIADO:'Enviado', EN_REVISION:'En revisión', REQUIERE_CORRECCION:'Requiere corrección', REQUIERE_ESPECIALISTA:'Requiere especialista', APROBADO:'Aprobado', RECHAZADO:'Rechazado', ARCHIVADO:'Archivado' };
 const ESTADO_ICON = { BORRADOR:'edit', ENVIADO:'send', EN_REVISION:'search', REQUIERE_CORRECCION:'error', REQUIERE_ESPECIALISTA:'help', APROBADO:'check_circle', RECHAZADO:'cancel', ARCHIVADO:'archive' };
 function badgeHtml(estado){
-  return `<span class="badge ${estado}"><span class="material-symbols-outlined">${ESTADO_ICON[estado]||'info'}</span>${ESTADO_LABEL[estado]||estado}</span>`;
+  return `<span class="badge ${estado}">${ic(ESTADO_ICON[estado]||'info')}${ESTADO_LABEL[estado]||estado}</span>`;
 }
+
+const CLAVE_PERFIL = 'forestal_perfil_registrador';
 
 let profile = null;
 let project = null;
-let myTrees = [];
+let store = null;
+let sync = null;
+let localTrees = [];
+let especies = [];
+let modoOffline = false;   // sesion abierta sin poder verificar contra el servidor
 
-// ---------- Auth ----------
+// ============================================================ Autenticación
+
 document.getElementById('btnFillDemo').addEventListener('click', () => {
   document.getElementById('loginEmail').value = 'registrador@demo.local';
   document.getElementById('loginPassword').value = 'ForestalDemo2026!';
@@ -265,33 +297,49 @@ document.getElementById('btnFillDemo').addEventListener('click', () => {
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const email = document.getElementById('loginEmail').value.trim();
-  const password = document.getElementById('loginPassword').value;
   const errEl = document.getElementById('loginErr');
   errEl.innerHTML = '';
+  if(!navigator.onLine){
+    errEl.innerHTML = `<div class="err">Sin conexión no se puede iniciar sesión por primera vez en este teléfono. Conéctate una vez y después podrás trabajar sin señal.</div>`;
+    return;
+  }
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if(error){ errEl.innerHTML = `<div class="err">${escapeHtml(error.message)}</div>`; return; }
   await afterLogin();
 });
 
 document.getElementById('btnLogout').addEventListener('click', async () => {
+  const resumen = store ? await sync.resumen() : { enCola:0 };
+  if(resumen.enCola > 0){
+    const seguir = await UI.confirmar(
+      'Tienes trabajo sin enviar',
+      `Hay ${resumen.enCola} registro(s) guardados en este teléfono que todavía no llegan al servidor. Si cierras sesión seguirán guardados y se enviarán cuando vuelvas a entrar, pero no podrás verlos hasta entonces.`,
+      'Cerrar sesión de todos modos');
+    if(!seguir) return;
+  }
   await supabase.auth.signOut();
   location.reload();
 });
 
 document.getElementById('btnMostrarRegistro').addEventListener('click', () => {
-  document.querySelector('.login-card:not(#registroCard)').classList.add('hidden');
+  document.getElementById('loginCard').classList.add('hidden');
   document.getElementById('registroCard').classList.remove('hidden');
 });
 document.getElementById('btnVolverLogin').addEventListener('click', () => {
   document.getElementById('registroCard').classList.add('hidden');
-  document.querySelector('.login-card:not(#registroCard)').classList.remove('hidden');
+  document.getElementById('loginCard').classList.remove('hidden');
 });
 
 document.getElementById('registroForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msgEl = document.getElementById('registroMsg');
   msgEl.innerHTML = '';
+  if(!navigator.onLine){
+    msgEl.innerHTML = `<div class="err">Crear una cuenta necesita conexión.</div>`;
+    return;
+  }
   const nombre = document.getElementById('regNombre').value.trim();
   const apellido = document.getElementById('regApellido').value.trim();
   const cedula = document.getElementById('regCedula').value.trim();
@@ -307,10 +355,14 @@ document.getElementById('registroForm').addEventListener('submit', async (e) => 
   msgEl.innerHTML = `<div class="hint" style="margin-top:8px;">Cuenta creada. Revisa tu correo para confirmarla; luego un administrador debe aprobar tu acceso antes de que puedas ingresar.</div>`;
 });
 
+/** Verifica el perfil contra el servidor y guarda una copia para el modo sin conexión. */
 async function afterLogin(){
   const { data, error } = await supabase.rpc('forest_get_my_profile');
   profile = Array.isArray(data) ? data[0] : data;
-  if(error || !profile){ document.getElementById('loginErr').innerHTML = `<div class="err">No se pudo cargar el perfil.</div>`; await supabase.auth.signOut(); return; }
+  if(error || !profile){
+    document.getElementById('loginErr').innerHTML = `<div class="err">No se pudo cargar el perfil.</div>`;
+    await supabase.auth.signOut(); return;
+  }
   if(profile.rol !== 'registrador'){
     document.getElementById('loginErr').innerHTML = `<div class="err">Esta cuenta tiene rol "${escapeHtml(profile.rol)}", no registrador.</div>`;
     await supabase.auth.signOut(); return;
@@ -321,466 +373,1096 @@ async function afterLogin(){
   }
   const { data: proj } = await supabase.rpc('forest_get_default_project');
   project = proj;
+  modoOffline = false;
+  localStorage.setItem(CLAVE_PERFIL, JSON.stringify({
+    perfil: profile, proyecto: project, verificado_en: new Date().toISOString(),
+  }));
+  await arrancarApp();
+}
+
+/**
+ * Sin conexión no se puede validar el token contra el servidor. Se reabre la
+ * última sesión verificada, pero solo dentro de una ventana acotada.
+ */
+async function afterLoginOffline(){
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(CLAVE_PERFIL) || 'null'); } catch(e){ guardado = null; }
+  if(!guardado || !UI.sesionOfflineVigente(guardado.verificado_en)){
+    const box = document.getElementById('loginOffline');
+    box.innerHTML = guardado
+      ? `<div class="err">Han pasado más de ${UI.DIAS_SESION_OFFLINE} días desde la última vez que este teléfono se conectó. Necesitas conexión para volver a entrar.</div>`
+      : `<div class="warn-banner">${ic('cloud_off')}<div>Estás sin conexión. Para usar la app por primera vez en este teléfono hace falta conectarse una vez.</div></div>`;
+    return false;
+  }
+  profile = guardado.perfil;
+  project = guardado.proyecto;
+  modoOffline = true;
+  await arrancarApp();
+  UI.toast(`Trabajando sin conexión. Te quedan ${UI.diasRestantesSesion(guardado.verificado_en)} días antes de tener que reconectar.`, 'warn', 5200);
+  return true;
+}
+
+async function arrancarApp(){
+  store = DB.store(profile.id);
+  sync = new window.ForestalSync({
+    supabase, store, projectId: project?.id,
+    supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY,
+  });
+  sync.on(onSyncEvent);
+  sync.autoarranque();
+
+  await DB.persistir();
+
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
   document.getElementById('homeGreeting').textContent = 'Hola, ' + profile.nombre;
+  UI.barraOffline();
+
+  especies = await DB.ref.allSpecies();
+  await recargarLocal();
   await loadHome();
+  await pintarEstadoSync();
+
+  if(navigator.onLine){
+    sync.sincronizar().then(async () => {
+      especies = await DB.ref.allSpecies();
+      await recargarLocal();
+      await loadHome();
+    });
+  } else if(!especies.length){
+    UI.toast('Todavía no se ha descargado el catálogo de especies en este teléfono. Conéctate una vez para tenerlo disponible sin señal.', 'warn', 5200);
+  }
 }
 
 (async function init(){
-  const { data: { session } } = await supabase.auth.getSession();
-  if(session) await afterLogin();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+  const { data: { session } } = await supabase.auth.getSession();
+  if(!session){
+    if(!navigator.onLine) await afterLoginOffline();
+    return;
+  }
+  if(navigator.onLine){
+    await afterLogin();
+  } else {
+    await afterLoginOffline();
+  }
 })();
 
-// ---------- Navegación ----------
+// ============================================================ Estado de sincronización
+
+function onSyncEvent(ev){
+  if(ev.tipo === 'fin'){
+    recargarLocal().then(() => { pintarEstadoSync(); refrescarVistaActual(); });
+    const r = ev.resultado || {};
+    if(r.enviados) UI.toast(`${r.enviados} registro(s) enviados al servidor.`, 'ok');
+    if(r.conflictos) UI.toast(`${r.conflictos} registro(s) necesitan tu decisión.`, 'warn', 6000);
+    if(r.errores) UI.toast(`${r.errores} registro(s) no se pudieron enviar. Se reintentará solo.`, 'err');
+  }
+  if(ev.tipo === 'inicio' || ev.tipo === 'arbol-enviando' || ev.tipo === 'foto-subida'){
+    pintarEstadoSync();
+  }
+  if(ev.tipo === 'conexion'){
+    pintarEstadoSync();
+    if(ev.online) UI.toast('Conexión recuperada. Sincronizando…', 'info');
+  }
+  if(ev.tipo === 'ia-lista'){
+    UI.toast('Ya llegó la sugerencia de especie de un registro pendiente.', 'ok');
+    recargarLocal().then(refrescarVistaActual);
+  }
+}
+
+async function recargarLocal(){
+  localTrees = await store.allTrees();
+  localTrees.sort((a,b) => new Date(b.created_at||0) - new Date(a.created_at||0));
+}
+
+async function pintarEstadoSync(){
+  if(!sync) return;
+  const r = await sync.resumen();
+  document.getElementById('syncPill').innerHTML = UI.syncPill(r, navigator.onLine);
+  const dot = document.getElementById('colaDot');
+  const pendientes = r.enCola + r.conflictos;
+  dot.classList.toggle('hidden', pendientes === 0);
+  dot.classList.toggle('alerta', r.conflictos > 0);
+  dot.textContent = pendientes > 99 ? '99+' : String(pendientes);
+
+  const caja = document.getElementById('homeEstadoSync');
+  if(!caja) return;
+  if(r.conflictos > 0){
+    caja.innerHTML = `<div class="warn-banner mal">${ic('warning')}<div><b>${r.conflictos} registro(s) necesitan tu decisión.</b> Cambiaron en el servidor mientras estabas sin conexión. <button class="btn small outline" id="irACola" style="margin-top:6px;">Revisar ahora</button></div></div>`;
+  } else if(!navigator.onLine){
+    caja.innerHTML = `<div class="warn-banner">${ic('cloud_off')}<div><b>Sin conexión.</b> Puedes seguir registrando con normalidad. ${r.enCola > 0 ? `Hay ${r.enCola} registro(s) guardados que se enviarán solos.` : 'No tienes nada pendiente de enviar.'}</div></div>`;
+  } else if(r.enCola > 0){
+    caja.innerHTML = `<div class="warn-banner info">${ic('sync','spin')}<div>Enviando ${r.enCola} registro(s) al servidor…</div></div>`;
+  } else {
+    caja.innerHTML = `<div class="warn-banner ok">${ic('cloud_done')}<div>Todo sincronizado.</div></div>`;
+  }
+  const btn = document.getElementById('irACola');
+  if(btn) btn.addEventListener('click', () => { showView('cola'); loadCola(); });
+}
+
+function refrescarVistaActual(){
+  if(!document.getElementById('viewMisRegistros').classList.contains('hidden')) renderMisRegistros();
+  if(!document.getElementById('viewCola').classList.contains('hidden')) loadCola();
+  if(!document.getElementById('viewHome').classList.contains('hidden')) loadHome();
+}
+
+// ============================================================ Navegación
+
 function showView(name){
-  ['Home','MisRegistros','Detalle','Wizard'].forEach(v => document.getElementById('view'+v).classList.add('hidden'));
-  const map = { home:'Home', mis:'MisRegistros', detalle:'Detalle', nuevo:'Wizard' };
+  ['Home','MisRegistros','Detalle','Wizard','Cola'].forEach(v => document.getElementById('view'+v).classList.add('hidden'));
+  const map = { home:'Home', mis:'MisRegistros', detalle:'Detalle', nuevo:'Wizard', cola:'Cola' };
   document.getElementById('view'+map[name]).classList.remove('hidden');
   document.querySelectorAll('nav.bottomnav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav.bottomnav button').forEach(btn => {
   btn.addEventListener('click', async () => {
     if(btn.dataset.view === 'nuevo'){ await startNewTree(); return; }
-    if(btn.dataset.view === 'mis'){ await loadMisRegistros(); }
+    if(btn.dataset.view === 'mis'){ await recargarLocal(); renderMisRegistros(); }
     if(btn.dataset.view === 'home'){ await loadHome(); }
+    if(btn.dataset.view === 'cola'){ await loadCola(); }
     showView(btn.dataset.view);
   });
 });
 document.getElementById('btnNuevoDesdeHome').addEventListener('click', startNewTree);
 
-// ---------- Storage helper ----------
+// ============================================================ Fotos
+
+/** URL para mostrar una foto: del blob local si lo hay, si no del servidor. */
+async function urlDeFoto(foto){
+  if(foto.blob) return URL.createObjectURL(foto.blob);
+  if(foto.storage_path && navigator.onLine){
+    const { data } = await supabase.storage.from('forest-photos').createSignedUrl(foto.storage_path, 3600);
+    return data?.signedUrl || null;
+  }
+  return null;
+}
+
 async function signedUrl(path){
-  if(!path) return null;
+  if(!path || !navigator.onLine) return null;
   const { data } = await supabase.storage.from('forest-photos').createSignedUrl(path, 3600);
   return data?.signedUrl || null;
 }
 
-// ---------- Inicio ----------
+// ============================================================ Inicio
+
 async function loadHome(){
-  const { data, error } = await supabase.rpc('forest_list_my_trees');
-  myTrees = error ? [] : data;
+  await recargarLocal();
   const counts = {};
-  for(const t of myTrees) counts[t.tree.estado] = (counts[t.tree.estado]||0) + 1;
-  const bento = document.getElementById('homeBento');
-  bento.innerHTML = `
+  for(const t of localTrees) counts[t.estado] = (counts[t.estado]||0) + 1;
+  const sinEnviar = localTrees.filter(t => t.sync !== 'sincronizado' && t.sync !== 'bloqueado').length;
+  document.getElementById('homeBento').innerHTML = `
     <div class="card"><div class="kpi-num">${counts.APROBADO||0}</div><div class="kpi-label">Aprobados</div></div>
     <div class="card"><div class="kpi-num">${(counts.ENVIADO||0)+(counts.EN_REVISION||0)}</div><div class="kpi-label">En revisión</div></div>
     <div class="card"><div class="kpi-num">${counts.REQUIERE_CORRECCION||0}</div><div class="kpi-label">Devueltos</div></div>
+    <div class="card"><div class="kpi-num">${sinEnviar}</div><div class="kpi-label">Sin enviar</div></div>
   `;
-  const atencion = myTrees.filter(t => t.tree.estado === 'REQUIERE_CORRECCION');
+  const atencion = localTrees.filter(t => t.estado === 'REQUIERE_CORRECCION' || t.sync === 'conflicto');
   const wrap = document.getElementById('homeAtencion');
   if(!atencion.length){ wrap.innerHTML = '<p class="hint">Nada pendiente por ahora.</p>'; return; }
   wrap.innerHTML = '';
-  for(const item of atencion){
-    const el = document.createElement('div');
-    el.className = 'tree-item';
-    el.innerHTML = `<div class="thumb-placeholder"><span class="material-symbols-outlined">park</span></div>
-      <div class="info"><div class="cod">${escapeHtml(item.tree.codigo_visible)}</div><div class="sub">${escapeHtml(item.ultima_revision?.comentario || 'Requiere corrección')}</div></div>
-      ${badgeHtml(item.tree.estado)}`;
-    el.addEventListener('click', () => openDetalle(item.tree.id));
-    wrap.appendChild(el);
-  }
+  for(const t of atencion) wrap.appendChild(await treeItemEl(t, { motivo:true }));
+  await pintarEstadoSync();
 }
 
-// ---------- Mis registros ----------
+// ============================================================ Mis registros
+
 let vistaAgrupadaMis = false;
-document.getElementById('filtroMisRegistros').addEventListener('change', renderMisRegistros);
+let filtroEstado = '';
+const FILTROS = [['','Todos'],['BORRADOR','Borrador'],['ENVIADO','Enviado'],['EN_REVISION','En revisión'],
+  ['REQUIERE_CORRECCION','Devueltos'],['APROBADO','Aprobado'],['RECHAZADO','Rechazado']];
+
+function pintarFiltros(){
+  document.getElementById('filtrosMisRegistros').innerHTML = FILTROS.map(([v,l]) =>
+    `<button type="button" class="chip ${filtroEstado===v?'selected':''}" data-estado="${v}">${l}</button>`).join('');
+  document.querySelectorAll('#filtrosMisRegistros [data-estado]').forEach(b => {
+    b.addEventListener('click', () => { filtroEstado = b.dataset.estado; pintarFiltros(); renderMisRegistros(); });
+  });
+}
+pintarFiltros();
+
 document.getElementById('ordenMisRegistros').addEventListener('change', renderMisRegistros);
 document.getElementById('buscarMisRegistros').addEventListener('input', renderMisRegistros);
 document.getElementById('btnToggleVistaMis').addEventListener('click', () => {
   vistaAgrupadaMis = !vistaAgrupadaMis;
   document.getElementById('btnToggleVistaMis').innerHTML = vistaAgrupadaMis
-    ? '<span class="material-symbols-outlined">view_list</span> Ver como lista'
-    : '<span class="material-symbols-outlined">view_agenda</span> Agrupar por estado';
+    ? `${ic('view_list')} Ver como lista` : `${ic('view_agenda')} Agrupar por estado`;
   renderMisRegistros();
 });
-async function loadMisRegistros(){
-  const { data, error } = await supabase.rpc('forest_list_my_trees');
-  myTrees = error ? [] : data;
-  renderMisRegistros();
+
+function etiquetaCodigo(t){
+  if(t.codigo_visible) return t.codigo_visible;
+  return 'Borrador ' + DB.refCorta(t.local_id);
 }
-function appendTreeItem(container, item, showBadge){
-  const el = document.createElement('div');
+
+async function treeItemEl(t, opts={}){
+  const el = document.createElement('button');
+  el.type = 'button';
   el.className = 'tree-item';
-  const fecha = item.tree.created_at ? new Date(item.tree.created_at).toLocaleDateString('es-ES') : '';
-  el.innerHTML = `<div class="thumb-placeholder"><span class="material-symbols-outlined">park</span></div>
-    <div class="info"><div class="cod">${escapeHtml(item.tree.codigo_visible)}</div><div class="sub">${escapeHtml(item.tree.nombre_comun_declarado||'Sin especie tentativa')}${fecha ? ' · '+fecha : ''}</div></div>
-    ${showBadge ? badgeHtml(item.tree.estado) : ''}`;
-  el.addEventListener('click', () => openDetalle(item.tree.id));
-  container.appendChild(el);
-  if(item.foto_principal){
-    signedUrl(item.foto_principal).then(url => { if(url){ const img = document.createElement('img'); img.src = url; el.replaceChild(img, el.firstChild); } });
+  const fecha = t.created_at ? new Date(t.created_at).toLocaleDateString('es-ES') : '';
+  const sub = opts.motivo
+    ? (t.sync === 'conflicto' ? 'Cambió en el servidor: necesita tu decisión'
+       : (t.ultima_revision?.comentario || 'Requiere corrección'))
+    : `${t.data?.nombre_comun_declarado || 'Sin especie tentativa'}${fecha ? ' · '+fecha : ''}`;
+  el.innerHTML = `<div class="thumb-placeholder">${ic('park')}</div>
+    <div class="info"><div class="cod">${escapeHtml(etiquetaCodigo(t))}</div><div class="sub">${escapeHtml(sub)}</div></div>
+    <div class="estados">${badgeHtml(t.estado)}${UI.syncBadge(t.sync, { soloIcono:true })}</div>`;
+  el.addEventListener('click', () => openDetalle(t.local_id));
+
+  const fotos = await store.photosOf(t.local_id);
+  const principal = fotos.find(f => f.tipo === 'arbol_completo') || fotos[0];
+  if(principal){
+    urlDeFoto(principal).then(url => {
+      if(!url) return;
+      const img = document.createElement('img');
+      img.src = url; img.alt = '';
+      el.replaceChild(img, el.firstChild);
+    });
+  } else if(t.foto_principal){
+    signedUrl(t.foto_principal).then(url => {
+      if(!url) return;
+      const img = document.createElement('img');
+      img.src = url; img.alt = '';
+      el.replaceChild(img, el.firstChild);
+    });
   }
+  return el;
 }
-function renderMisRegistros(){
-  const filtro = document.getElementById('filtroMisRegistros').value;
+
+async function renderMisRegistros(){
   const orden = document.getElementById('ordenMisRegistros').value;
   const q = document.getElementById('buscarMisRegistros').value.trim().toLowerCase();
   const wrap = document.getElementById('listaMisRegistrosWrap');
-  let filtered = myTrees.filter(t => !filtro || t.tree.estado === filtro);
+  let filtered = localTrees.filter(t => !filtroEstado || t.estado === filtroEstado);
   if(q){
     filtered = filtered.filter(t =>
-      (t.tree.codigo_visible||'').toLowerCase().includes(q) ||
-      (t.tree.nombre_comun_declarado||'').toLowerCase().includes(q));
+      (t.codigo_visible||'').toLowerCase().includes(q) ||
+      DB.refCorta(t.local_id).toLowerCase().includes(q) ||
+      (t.data?.nombre_comun_declarado||'').toLowerCase().includes(q));
   }
   filtered = filtered.slice().sort((a,b) => {
-    const da = new Date(a.tree.created_at).getTime(), db = new Date(b.tree.created_at).getTime();
-    return orden === 'antiguos' ? da-db : db-da;
+    const da = new Date(a.created_at||0).getTime(), db2 = new Date(b.created_at||0).getTime();
+    return orden === 'antiguos' ? da-db2 : db2-da;
   });
   wrap.innerHTML = '';
-  if(!filtered.length){ wrap.innerHTML = '<div class="card"><p class="hint">Sin registros que coincidan.</p></div>'; return; }
+  if(!filtered.length){
+    wrap.innerHTML = `<div class="card"><div class="f-empty">${ic('folder')}<div>Sin registros que coincidan.</div></div></div>`;
+    return;
+  }
 
   if(vistaAgrupadaMis){
     const groups = {};
-    for(const item of filtered){ (groups[item.tree.estado] = groups[item.tree.estado]||[]).push(item); }
+    for(const t of filtered){ (groups[t.estado] = groups[t.estado]||[]).push(t); }
     for(const estado of Object.keys(groups)){
       const section = document.createElement('div');
       section.className = 'card';
       section.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px;">${badgeHtml(estado)}<span class="hint">${groups[estado].length} registro(s)</span></div>`;
       wrap.appendChild(section);
-      for(const item of groups[estado]) appendTreeItem(section, item, false);
+      for(const t of groups[estado]) section.appendChild(await treeItemEl(t));
     }
   } else {
     const card = document.createElement('div');
     card.className = 'card';
     wrap.appendChild(card);
-    for(const item of filtered) appendTreeItem(card, item, true);
+    for(const t of filtered) card.appendChild(await treeItemEl(t));
   }
 }
 
-// ---------- Detalle ----------
-document.getElementById('btnVolverDesdeDetalle').addEventListener('click', () => showView('home'));
-async function openDetalle(treeId){
-  const { data, error } = await supabase.rpc('forest_get_tree_detail', { p_tree_id: treeId });
-  if(error || !data){ alert('No se pudo cargar el detalle.'); return; }
-  const t = data.tree;
-  const content = document.getElementById('detalleContent');
-  content.innerHTML = `
-    <h2 class="section-title">${escapeHtml(t.codigo_visible)}</h2>
-    ${badgeHtml(t.estado)}
-    <div class="card" style="margin-top:12px;">
-      <div class="summary-row"><span>Especie tentativa</span><b>${escapeHtml(t.nombre_comun_declarado || '—')}</b></div>
-      <div class="summary-row"><span>Altura</span><b>${t.altura_m ?? '—'} m</b></div>
-      <div class="summary-row"><span>DAP</span><b>${t.dap_cm ?? '—'} cm</b></div>
-      <div class="summary-row"><span>Condición</span><b>${escapeHtml(t.condicion || '—')}</b></div>
-      <div class="summary-row"><span>Precisión GPS</span><b>${t.precision_m ?? '—'} m</b></div>
-      <div class="summary-row"><span>Observaciones</span><b>${escapeHtml(t.observaciones || '—')}</b></div>
+// ============================================================ Cola de envío
+
+async function loadCola(){
+  await recargarLocal();
+  const r = await sync.resumen();
+  const wrap = document.getElementById('colaContent');
+  const pendientes = localTrees.filter(t => ['local','cola','enviando','error'].includes(t.sync));
+  const conflictos = localTrees.filter(t => t.sync === 'conflicto' || t.sync === 'bloqueado');
+
+  const esp = await DB.espacio();
+  let barra = '';
+  if(esp){
+    const pct = esp.disponible ? Math.min(100, (esp.usado / esp.disponible) * 100) : 0;
+    barra = `
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <b>Espacio en el teléfono</b>
+          <span class="hint">${UI.formatoBytes(esp.usado)} de ${UI.formatoBytes(esp.disponible)}</span>
+        </div>
+        <div class="f-bar" style="margin:8px 0;"><i style="width:${pct.toFixed(1)}%;background:var(--primary);"></i></div>
+        <p class="hint">Solo se puede liberar lo que el servidor ya confirmó. Lo que está sin enviar nunca se borra.</p>
+        <button class="btn outline small block" id="btnLiberar" style="margin-top:8px;">Liberar fotos ya enviadas</button>
+      </div>`;
+  }
+
+  wrap.innerHTML = `
+    ${!navigator.onLine
+      ? `<div class="warn-banner">${ic('cloud_off')}<div><b>Sin conexión.</b> Todo lo pendiente se enviará solo al recuperar señal.</div></div>`
+      : (r.enCola > 0
+        ? `<div class="warn-banner info">${ic('sync','spin')}<div>Enviando… puedes cerrar la app, continúa después.</div></div>`
+        : `<div class="warn-banner ok">${ic('cloud_done')}<div>No queda nada por enviar.</div></div>`)}
+    ${conflictos.length ? `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;"><b>Requieren tu decisión</b><span class="badge RECHAZADO">${conflictos.length}</span></div><div id="colaConflictos"></div></div>` : ''}
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+        <b>Pendientes de enviar</b><span class="hint">${pendientes.length}</span>
+      </div>
+      <div id="colaPendientes"></div>
     </div>
+    ${barra}
+    <button class="btn block" id="btnSincronizarAhora" ${!navigator.onLine ? 'disabled' : ''}>
+      ${ic('sync')} Sincronizar ahora
+    </button>
+  `;
+
+  const cp = document.getElementById('colaPendientes');
+  if(!pendientes.length){
+    cp.innerHTML = `<div class="f-empty">${ic('check_circle')}<div>Nada pendiente.</div></div>`;
+  } else {
+    for(const t of pendientes){
+      const fotos = await store.photosOf(t.local_id);
+      const sinSubir = fotos.filter(f => !f.subida).length;
+      const bytes = fotos.reduce((a,f) => a + (f.blob?.size || 0), 0);
+      const el = document.createElement('div');
+      el.className = 'summary-row';
+      el.innerHTML = `<span>
+          <b>${escapeHtml(etiquetaCodigo(t))}</b><br>
+          <span class="hint">${fotos.length} foto(s)${sinSubir ? `, ${sinSubir} sin subir` : ''} · ${UI.formatoBytes(bytes)}${t.ai?.pendiente ? ' · análisis de IA pendiente' : ''}</span>
+          ${t.error ? `<br><span class="hint" style="color:var(--rojo);">${escapeHtml(t.error)}</span>` : ''}
+        </span>${UI.syncBadge(t.sync)}`;
+      cp.appendChild(el);
+    }
+  }
+
+  if(conflictos.length){
+    const cc = document.getElementById('colaConflictos');
+    for(const t of conflictos){
+      const el = document.createElement('div');
+      el.className = 'summary-row';
+      el.innerHTML = `<span><b>${escapeHtml(etiquetaCodigo(t))}</b><br><span class="hint">${
+        t.sync === 'bloqueado' ? 'El supervisor ya lo tomó' : 'Cambió en el servidor'}</span></span>`;
+      const b = document.createElement('button');
+      b.className = 'btn outline small';
+      b.textContent = 'Revisar';
+      b.addEventListener('click', () => abrirConflicto(t.local_id));
+      el.appendChild(b);
+      cc.appendChild(el);
+    }
+  }
+
+  document.getElementById('btnSincronizarAhora').addEventListener('click', async () => {
+    UI.toast('Sincronizando…', 'info');
+    await sync.sincronizar();
+    await loadCola();
+  });
+  const bl = document.getElementById('btnLiberar');
+  if(bl) bl.addEventListener('click', async () => {
+    const n = await store.liberarSincronizados();
+    UI.toast(n ? `${n} foto(s) liberadas del teléfono.` : 'No hay nada que liberar todavía.', n ? 'ok' : 'info');
+    await loadCola();
+  });
+}
+
+// ============================================================ Conflictos
+
+const ETIQUETA_CAMPO = {
+  lat:'Latitud', lng:'Longitud', precision_m:'Precisión GPS', altura_m:'Altura (m)',
+  dap_cm:'DAP (cm)', diametro_copa_m:'Diámetro de copa (m)', condicion:'Condición',
+  observaciones:'Observaciones', nombre_comun_declarado:'Especie tentativa',
+  nombre_cientifico_tentativo:'Nombre científico',
+};
+
+async function abrirConflicto(localId){
+  const t = await store.getTree(localId);
+  if(!t || !t.conflicto){ UI.toast('Ese registro ya no tiene conflicto pendiente.', 'info'); return; }
+  const srv = t.conflicto.servidor;
+  const mio = t.conflicto.local || t.data;
+
+  const campos = Object.keys(ETIQUETA_CAMPO).filter(k => {
+    const a = mio?.[k] ?? null, b = srv?.[k] ?? null;
+    return String(a ?? '') !== String(b ?? '');
+  });
+
+  const filas = (obj) => Object.keys(ETIQUETA_CAMPO).map(k => {
+    const difiere = campos.includes(k);
+    const v = obj?.[k];
+    return `<div class="f-kv ${difiere?'difiere':''}"><span>${ETIQUETA_CAMPO[k]}</span><b>${escapeHtml(v == null || v === '' ? '—' : v)}</b></div>`;
+  }).join('');
+
+  const bloqueado = t.sync === 'bloqueado';
+  const html = `
+    <div class="warn-banner ${bloqueado?'':'mal'}" style="margin-bottom:12px;">
+      ${ic(bloqueado ? 'info' : 'warning')}
+      <div>${bloqueado
+        ? `Este registro ya está en <b>${escapeHtml(ESTADO_LABEL[srv.estado]||srv.estado)}</b>: el supervisor lo tomó y ya no se puede editar desde el teléfono. Se conserva tu versión local para que puedas consultarla.`
+        : `<b>${escapeHtml(srv.codigo_visible)}</b> cambió en el servidor mientras tu teléfono estaba sin conexión. Nada se ha borrado: elige qué versión conservar.`}</div>
+    </div>
+    <div class="f-split">
+      <div class="f-side"><div class="f-lab">En tu teléfono</div>${filas(mio)}</div>
+      <div class="f-side elegido"><div class="f-lab">En el servidor</div>${filas(srv)}</div>
+    </div>
+    <p class="hint" style="margin-top:10px;">Se deja constancia de tu decisión en la auditoría, con las dos versiones.</p>
+  `;
+
+  const acciones = bloqueado
+    ? [{ id:'servidor', texto:'Entendido, usar la versión del servidor', clase:'btn' }]
+    : [
+        { id:'servidor', texto:'Conservar la versión del servidor', clase:'btn' },
+        { id:'local', texto:'Conservar la mía y reenviar', clase:'btn outline' },
+        { id:null, texto:'Decidir más tarde', clase:'btn outline' },
+      ];
+
+  const elegido = await UI.preguntar({ titulo:'Resolver diferencia', html, acciones });
+  if(!elegido) return;
+
+  try{
+    if(elegido === 'servidor'){
+      await sync.resolverConServidor(t);
+      UI.toast('Se conservó la versión del servidor.', 'ok');
+    } else {
+      await sync.resolverConLocal(t);
+      UI.toast('Tu versión se reenvió al servidor.', 'ok');
+    }
+  }catch(err){
+    UI.toast('No se pudo resolver: ' + (err.message || err), 'err');
+  }
+  await recargarLocal();
+  await loadCola();
+  await pintarEstadoSync();
+}
+
+// ============================================================ Detalle
+
+document.getElementById('btnVolverDesdeDetalle').addEventListener('click', () => { showView('home'); loadHome(); });
+
+async function openDetalle(localId){
+  const t = await store.getTree(localId);
+  if(!t){ UI.toast('No se encontró el registro.', 'err'); return; }
+  const fotos = await store.photosOf(localId);
+  const content = document.getElementById('detalleContent');
+  const d = t.data || {};
+
+  content.innerHTML = `
+    <h2 class="section-title">${escapeHtml(etiquetaCodigo(t))}</h2>
+    <div class="row">${badgeHtml(t.estado)}${UI.syncBadge(t.sync)}</div>
+    ${!t.codigo_visible ? `<p class="hint" style="margin-top:8px;">El código oficial lo asigna el servidor al sincronizar. Mientras tanto usa la referencia <b>${DB.refCorta(t.local_id)}</b>.</p>` : ''}
+    ${t.sync === 'conflicto' ? `<div class="warn-banner mal" style="margin-top:10px;">${ic('warning')}<div>Este registro necesita tu decisión. <button class="btn small outline" id="btnResolver" style="margin-top:6px;">Resolver ahora</button></div></div>` : ''}
+    <div class="card" style="margin-top:12px;">
+      <div class="summary-row"><span>Especie tentativa</span><b>${escapeHtml(d.nombre_comun_declarado || '—')}</b></div>
+      <div class="summary-row"><span>Altura</span><b>${d.altura_m ?? '—'} m</b></div>
+      <div class="summary-row"><span>DAP</span><b>${d.dap_cm ?? '—'} cm</b></div>
+      <div class="summary-row"><span>Condición</span><b>${escapeHtml(d.condicion || '—')}</b></div>
+      <div class="summary-row"><span>Ubicación</span><b>${d.lat != null ? Number(d.lat).toFixed(5)+', '+Number(d.lng).toFixed(5) : '—'}</b></div>
+      <div class="summary-row"><span>Precisión GPS</span><b>${d.precision_m ?? '—'} m</b></div>
+      <div class="summary-row"><span>Observaciones</span><b>${escapeHtml(d.observaciones || '—')}</b></div>
+    </div>
+    ${t.ai?.pendiente ? `<div class="warn-banner">${ic('schedule')}<div>El análisis de las fotos por IA está pendiente de conexión.</div></div>` : ''}
+    ${t.ai?.result?.commonName ? `<div class="card ai-card"><b>Sugerencia de la IA</b><div class="summary-row"><span>${escapeHtml(t.ai.result.commonName)}</span><b>${Math.round((t.ai.result.confidence||0)*100)}%</b></div><p class="hint">Sugerencia automática: siempre la revisa un supervisor.</p></div>` : ''}
     <div class="card">
       <b>Fotos</b>
       <div class="photo-grid" id="detallePhotos" style="margin-top:8px;"></div>
     </div>
-    ${data.reviews.length ? `<div class="card"><b>Revisión del supervisor</b>${data.reviews.map(r => `<div class="summary-row"><span>${escapeHtml(r.decision)}</span><span>${escapeHtml(r.comentario||'')}</span></div>`).join('')}</div>` : ''}
-    <div class="card">
-      <b>Historial</b>
-      ${data.audit.map(a => `<div class="summary-row"><span>${escapeHtml(a.accion)}</span><span class="hint">${new Date(a.created_at).toLocaleString('es-ES')}</span></div>`).join('')}
-    </div>
-    ${t.estado === 'REQUIERE_CORRECCION' ? `<button class="btn gold block" id="btnCorregir">Corregir y reenviar</button>` : ''}
+    ${t.ultima_revision ? `<div class="card"><b>Revisión del supervisor</b><div class="summary-row"><span>${escapeHtml(t.ultima_revision.decision)}</span><span>${escapeHtml(t.ultima_revision.comentario||'')}</span></div></div>` : ''}
+    ${['BORRADOR','REQUIERE_CORRECCION'].includes(t.estado) && t.sync !== 'conflicto'
+      ? `<button class="btn gold block" id="btnCorregir">${t.estado === 'BORRADOR' ? 'Continuar este registro' : 'Corregir y reenviar'}</button>` : ''}
   `;
+
   const photosWrap = document.getElementById('detallePhotos');
-  if(!data.photos.length) photosWrap.innerHTML = '<p class="hint">Sin fotos.</p>';
-  for(const p of data.photos){
+  if(!fotos.length) photosWrap.innerHTML = '<p class="hint">Sin fotos.</p>';
+  for(const f of fotos){
     const img = document.createElement('img');
-    img.style.cssText = 'width:100%;border-radius:8px;height:110px;object-fit:cover;';
-    signedUrl(p.storage_path).then(url => { if(url) img.src = url; });
+    img.alt = f.tipo;
+    img.style.cssText = 'width:100%;border-radius:8px;height:110px;object-fit:cover;background:var(--surface-container);';
+    urlDeFoto(f).then(url => { if(url) img.src = url; });
     photosWrap.appendChild(img);
   }
-  if(t.estado === 'REQUIERE_CORRECCION'){
-    document.getElementById('btnCorregir').addEventListener('click', () => resumeWizard(data));
-  }
+  const bc = document.getElementById('btnCorregir');
+  if(bc) bc.addEventListener('click', () => resumeWizard(t));
+  const br = document.getElementById('btnResolver');
+  if(br) br.addEventListener('click', () => abrirConflicto(t.local_id));
   showView('detalle');
 }
 
-// ---------- Wizard ----------
+// ============================================================ Asistente de registro
+
 const WIZARD_STEPS = ['fotos','ubicacion','mediciones','ia','revision'];
 let wizardStep = 0;
-let wizardTree = null; // fila actual de forest_trees
-let wizardPhotos = {}; // tipo -> { dataUrl, uploaded: bool, path }
+let wizardTree = null;
+let wizardPhotos = {};     // tipo -> registro de foto local
+let wizardAiEstado = 'inactivo';  // inactivo | analizando | listo | fallo | sin-conexion
 let wizardAiResult = null;
+let wizardAiAbort = null;
 
 async function startNewTree(){
-  const { data, error } = await supabase.rpc('forest_create_tree_draft', { p_project_id: project.id });
-  if(error){ alert('No se pudo crear el registro: ' + error.message); return; }
-  wizardTree = data;
+  const localId = DB.uuid();
+  wizardTree = {
+    local_id: localId,
+    server_id: null,
+    client_id: localId,
+    codigo_visible: null,
+    project_id: project?.id || null,
+    estado: 'BORRADOR',
+    sync: 'local',
+    quiere_enviar: false,
+    base_updated_at: null,
+    data: { lat:null, lng:null, precision_m:null, capturado_en:null, altura_m:null, dap_cm:null,
+            diametro_copa_m:null, condicion:null, observaciones:null,
+            nombre_comun_declarado:null, nombre_cientifico_tentativo:null },
+    ai: { pendiente:false, result:null },
+    conflicto: null, error:null, intentos:0,
+    created_at: new Date().toISOString(),
+  };
+  await store.putTree(wizardTree);
   wizardPhotos = {};
   wizardAiResult = null;
+  wizardAiEstado = 'inactivo';
   wizardStep = 0;
   document.getElementById('wizardTitle').textContent = 'Nuevo registro';
-  document.getElementById('wizardCodigo').textContent = data.codigo_visible;
+  document.getElementById('wizardCodigo').textContent = 'Referencia ' + DB.refCorta(localId);
   showView('nuevo');
   renderWizardStep();
 }
 
-async function resumeWizard(detailData){
-  wizardTree = detailData.tree;
+async function resumeWizard(tree){
+  wizardTree = tree;
   wizardPhotos = {};
-  for(const p of detailData.photos){ wizardPhotos[p.tipo] = { uploaded: true, path: p.storage_path }; }
-  for(const p of detailData.photos){ signedUrl(p.storage_path).then(u => { if(u) wizardPhotos[p.tipo].dataUrl = u; }); }
-  wizardAiResult = detailData.predictions?.[0] || null;
+  const fotos = await store.photosOf(tree.local_id);
+  for(const f of fotos) wizardPhotos[f.tipo] = f;
+  wizardAiResult = tree.ai?.result || null;
+  wizardAiEstado = wizardAiResult ? 'listo' : (tree.ai?.pendiente ? 'sin-conexion' : 'inactivo');
   wizardStep = 0;
-  document.getElementById('wizardTitle').textContent = 'Corregir registro';
-  document.getElementById('wizardCodigo').textContent = wizardTree.codigo_visible;
+  document.getElementById('wizardTitle').textContent = tree.estado === 'BORRADOR' ? 'Continuar registro' : 'Corregir registro';
+  document.getElementById('wizardCodigo').textContent = tree.codigo_visible || ('Referencia ' + DB.refCorta(tree.local_id));
   showView('nuevo');
   renderWizardStep();
 }
 
-document.getElementById('btnSalirWizard').addEventListener('click', () => { showView('home'); loadHome(); });
+document.getElementById('btnSalirWizard').addEventListener('click', async () => {
+  cancelarAnalisis();
+  UI.toast('Guardado en el teléfono. Puedes seguir después desde «Mis registros».', 'ok');
+  await loadHome();
+  showView('home');
+});
 
-function fitFontNA(){} // no-op placeholder (mantiene paridad de nombres con otras apps del repo)
+function actualizarBotonSiguiente(){
+  const name = WIZARD_STEPS[wizardStep];
+  const btn = document.getElementById('btnWizardNext');
+  btn.textContent = name === 'revision' ? 'Enviar registro' : 'Siguiente';
+  if(name !== 'revision') btn.insertAdjacentHTML('beforeend', ' ' + ic('arrow_forward'));
+
+  let bloqueado = false;
+  if(name === 'fotos'){
+    bloqueado = !(wizardPhotos.arbol_completo && wizardPhotos.hoja && wizardPhotos.corteza);
+  }
+  // El análisis en curso bloquea el paso: antes el botón quedaba activo y se
+  // podía avanzar dejando el reconocimiento a medias.
+  if(name === 'ia' && wizardAiEstado === 'analizando') bloqueado = true;
+  btn.disabled = bloqueado;
+}
 
 function renderWizardStep(){
   const name = WIZARD_STEPS[wizardStep];
   document.getElementById('wizardProgress').style.width = ((wizardStep+1)/WIZARD_STEPS.length*100) + '%';
   document.getElementById('wizardStepLabel').textContent = `Paso ${wizardStep+1} de ${WIZARD_STEPS.length}`;
   document.getElementById('btnWizardBack').style.visibility = wizardStep === 0 ? 'hidden' : 'visible';
-  document.getElementById('btnWizardNext').textContent = name === 'revision' ? 'Enviar registro' : 'Siguiente';
   const wrap = document.getElementById('wizardStepContent');
 
-  if(name === 'fotos'){
-    const slots = [
-      { tipo:'arbol_completo', label:'Árbol completo', req:true },
-      { tipo:'hoja', label:'Hoja', req:true },
-      { tipo:'corteza', label:'Corteza', req:true },
-      { tipo:'flor_fruto', label:'Flor o fruto (opcional)', req:false },
-    ];
-    wrap.innerHTML = `<p class="hint">Toma fotos claras y bien iluminadas. Se requieren al menos árbol completo, hoja y corteza.</p>
-      <div class="photo-grid">${slots.map(s => `
-        <div>
-          <div class="photo-slot ${wizardPhotos[s.tipo] ? 'filled':''}" data-tipo="${s.tipo}">
-            ${wizardPhotos[s.tipo]?.dataUrl ? `<img src="${wizardPhotos[s.tipo].dataUrl}"><button class="retake" data-retake="${s.tipo}">Repetir</button>` : `
-              <span class="material-symbols-outlined" style="font-size:32px;color:var(--muted);">photo_camera</span>
-              <span style="font-size:12.5px;margin-top:6px;">${s.label}${s.req?' *':''}</span>
-            `}
-          </div>
-          <input type="file" accept="image/*" capture="environment" data-input="${s.tipo}" class="hidden">
+  if(name === 'fotos') renderPasoFotos(wrap);
+  if(name === 'ubicacion') renderPasoUbicacion(wrap);
+  if(name === 'mediciones') renderPasoMediciones(wrap);
+  if(name === 'ia') renderPasoIa(wrap);
+  if(name === 'revision') renderPasoRevision(wrap);
+
+  actualizarBotonSiguiente();
+}
+
+// ---------- paso: fotos
+
+const SLOTS = [
+  { tipo:'arbol_completo', label:'Árbol completo', req:true },
+  { tipo:'hoja', label:'Hoja', req:true },
+  { tipo:'corteza', label:'Corteza', req:true },
+  { tipo:'flor_fruto', label:'Flor o fruto (opcional)', req:false },
+];
+
+function renderPasoFotos(wrap){
+  wrap.innerHTML = `<p class="hint">Toma fotos claras y bien iluminadas. Se requieren al menos árbol completo, hoja y corteza.</p>
+    <div class="photo-grid">${SLOTS.map(s => `
+      <div>
+        <div class="photo-slot ${wizardPhotos[s.tipo] ? 'filled':''}" data-tipo="${s.tipo}" role="button" tabindex="0">
+          ${wizardPhotos[s.tipo] ? `
+            <img data-foto="${s.tipo}" alt="${s.label}">
+            <span class="guardada">${ic('check')}Guardada</span>
+            <button class="retake" data-retake="${s.tipo}" type="button">Repetir</button>` : `
+            ${ic('photo_camera','')}
+            <span style="font-size:12.5px;margin-top:6px;">${s.label}${s.req?' *':''}</span>`}
         </div>
-      `).join('')}</div>`;
-    wrap.querySelectorAll('.photo-slot').forEach(slot => {
-      slot.addEventListener('click', (e) => {
-        if(e.target.closest('[data-retake]')) return;
-        wrap.querySelector(`[data-input="${slot.dataset.tipo}"]`).click();
-      });
-    });
-    wrap.querySelectorAll('[data-retake]').forEach(b => b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      wrap.querySelector(`[data-input="${b.dataset.retake}"]`).click();
-    }));
-    wrap.querySelectorAll('[data-input]').forEach(inp => inp.addEventListener('change', (e) => handlePhotoCapture(inp.dataset.input, e.target.files[0])));
-  }
+        <input type="file" accept="image/*" capture="environment" data-input="${s.tipo}" class="hidden">
+      </div>`).join('')}</div>
+    <div class="warn-banner ok">${ic('save')}<div>Cada foto se guarda en el teléfono al instante. No se pierde aunque cierres la app o te quedes sin batería.</div></div>`;
 
-  if(name === 'ubicacion'){
-    const t = wizardTree;
-    const prec = t.precision_m;
-    const cls = prec == null ? 'none' : prec <= 5 ? 'good' : prec <= 15 ? 'mid' : 'bad';
-    wrap.innerHTML = `<p class="hint">Captura la ubicación GPS desde donde estás parado frente al árbol.</p>
-      <div class="card gps-box">
-        <div class="gps-dot ${cls}"></div>
-        <div style="flex:1;">
-          <div>${t.lat != null ? t.lat.toFixed(5)+', '+t.lng.toFixed(5) : 'Sin ubicación capturada'}</div>
-          <div class="hint">Precisión: ${prec != null ? prec+' m' : '—'}</div>
-        </div>
-        <button class="btn outline small" id="btnGps">Actualizar ubicación</button>
-      </div>`;
-    document.getElementById('btnGps').addEventListener('click', () => {
-      const b = document.getElementById('btnGps'); b.textContent = 'Obteniendo…'; b.disabled = true;
-      navigator.geolocation.getCurrentPosition((pos) => {
-        wizardTree.lat = pos.coords.latitude; wizardTree.lng = pos.coords.longitude; wizardTree.precision_m = Math.round(pos.coords.accuracy);
-        renderWizardStep();
-      }, (err) => { alert('No se pudo obtener ubicación: ' + err.message); b.textContent = 'Actualizar ubicación'; b.disabled = false; }, { enableHighAccuracy: true, timeout: 15000 });
-    });
-  }
+  wrap.querySelectorAll('.photo-slot').forEach(slot => {
+    const abrir = (e) => {
+      if(e.target.closest('[data-retake]')) return;
+      wrap.querySelector(`[data-input="${slot.dataset.tipo}"]`).click();
+    };
+    slot.addEventListener('click', abrir);
+    slot.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); abrir(e); } });
+  });
+  wrap.querySelectorAll('[data-retake]').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    wrap.querySelector(`[data-input="${b.dataset.retake}"]`).click();
+  }));
+  wrap.querySelectorAll('[data-input]').forEach(inp =>
+    inp.addEventListener('change', (e) => handlePhotoCapture(inp.dataset.input, e.target.files[0])));
 
-  if(name === 'mediciones'){
-    const t = wizardTree;
-    const condiciones = [['sano','Sano'],['danado','Dañado'],['seco','Seco'],['muerto','Muerto'],['no_determinado','No determinado']];
-    wrap.innerHTML = `
-      <div class="field"><label>Altura estimada (m)</label><input type="number" step="0.1" id="mAltura" class="field-full" value="${t.altura_m ?? ''}"></div>
-      <div class="field"><label>Circunferencia o DAP (cm)</label><input type="number" step="0.1" id="mDap" class="field-full" value="${t.dap_cm ?? ''}"></div>
-      <div class="field"><label>Diámetro de copa (m, opcional)</label><input type="number" step="0.1" id="mCopa" class="field-full" value="${t.diametro_copa_m ?? ''}"></div>
-      <div class="field"><label>Condición visible</label>
-        <div class="condicion-chips">${condiciones.map(([v,l]) => `<button type="button" class="chip ${t.condicion===v?'selected':''}" data-cond="${v}">${l}</button>`).join('')}</div>
-      </div>
-      <div class="field"><label>Nombre común (tentativo)</label><input type="text" id="mNombre" class="field-full" value="${escapeHtml(t.nombre_comun_declarado||'')}"></div>
-      <div class="field"><label>Observaciones</label><textarea id="mObs" class="field-full">${escapeHtml(t.observaciones||'')}</textarea></div>
-    `;
-    let condSel = t.condicion;
-    wrap.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
-      condSel = b.dataset.cond;
-      wrap.querySelectorAll('[data-cond]').forEach(x => x.classList.toggle('selected', x===b));
-    }));
-    wrap.dataset.getCond = '1';
-    wrap._getCondicion = () => condSel;
-  }
-
-  if(name === 'ia'){
-    wrap.innerHTML = `<div class="card"><p class="hint">Analizando fotos…</p></div>`;
-    runAiRecognition();
-  }
-
-  if(name === 'revision'){
-    const t = wizardTree;
-    wrap.innerHTML = `
-      <div class="card"><b>Fotos</b><div class="photo-grid" style="margin-top:8px;">
-        ${['arbol_completo','hoja','corteza','flor_fruto'].filter(k=>wizardPhotos[k]?.dataUrl).map(k=>`<img src="${wizardPhotos[k].dataUrl}" style="width:100%;height:100px;object-fit:cover;border-radius:8px;">`).join('')}
-      </div></div>
-      <div class="card">
-        <div class="summary-row"><span>Ubicación</span><b>${t.lat!=null?t.lat.toFixed(5)+', '+t.lng.toFixed(5):'—'} (±${t.precision_m??'?'} m)</b></div>
-        <div class="summary-row"><span>Altura</span><b>${t.altura_m??'—'} m</b></div>
-        <div class="summary-row"><span>DAP</span><b>${t.dap_cm??'—'} cm</b></div>
-        <div class="summary-row"><span>Condición</span><b>${escapeHtml(t.condicion||'—')}</b></div>
-        <div class="summary-row"><span>Especie tentativa</span><b>${escapeHtml(t.nombre_comun_declarado||'No identificada')}</b></div>
-      </div>
-      <p class="hint">Al enviar, tu supervisor recibirá este registro para revisión.</p>
-    `;
-  }
+  wrap.querySelectorAll('[data-foto]').forEach(img => {
+    const f = wizardPhotos[img.dataset.foto];
+    if(f) urlDeFoto(f).then(u => { if(u) img.src = u; });
+  });
 }
 
 async function handlePhotoCapture(tipo, file){
   if(!file) return;
-  const img = new Image();
-  const reader = new FileReader();
-  reader.onload = () => { img.src = reader.result; };
-  reader.readAsDataURL(file);
-  await new Promise(res => { img.onload = res; });
-  const maxDim = 1280;
-  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-  wizardPhotos[tipo] = { dataUrl, uploaded: false };
+  const blob = await comprimirImagen(file);
+  const hash = await hashDe(blob);
+  const anterior = wizardPhotos[tipo];
+  const foto = {
+    id: DB.uuid(),
+    tree_local_id: wizardTree.local_id,
+    tipo, blob, hash,
+    storage_path: null, subida: false,
+    created_at: new Date().toISOString(),
+  };
+  await store.putPhoto(foto);
+  if(anterior && !anterior.subida) await store.deletePhoto(anterior.id);
+  wizardPhotos[tipo] = foto;
+  // Una foto nueva invalida el análisis anterior.
+  wizardAiResult = null;
+  wizardAiEstado = 'inactivo';
   renderWizardStep();
-
-  const blob = await (await fetch(dataUrl)).blob();
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
-  const path = `${wizardTree.id}/${tipo}_${Date.now()}.jpg`;
-  const { error: upErr } = await supabase.storage.from('forest-photos').upload(path, blob, { contentType: 'image/jpeg' });
-  if(upErr){ alert('No se pudo subir la foto: ' + upErr.message); return; }
-  const { error: rpcErr } = await supabase.rpc('forest_add_tree_photo', { p_tree_id: wizardTree.id, p_tipo: tipo, p_storage_path: path, p_hash: hash });
-  if(rpcErr){ alert('No se pudo registrar la foto: ' + rpcErr.message); return; }
-  wizardPhotos[tipo].uploaded = true;
-  wizardPhotos[tipo].path = path;
 }
 
-async function runAiRecognition(){
-  const images = ['arbol_completo','hoja','corteza','flor_fruto']
-    .filter(k => wizardPhotos[k]?.dataUrl)
-    .map(k => wizardPhotos[k].dataUrl.split(',')[1]);
-  const { data: sessionData } = await supabase.auth.getSession();
-  const token = sessionData.session.access_token;
-  let result;
+/** Reescala en canvas: reduce peso y de paso elimina los metadatos EXIF. */
+async function comprimirImagen(file){
+  const img = new Image();
+  const url = URL.createObjectURL(file);
   try{
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/forest-ai-recognize`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, 'apikey': SUPABASE_KEY },
-      body: JSON.stringify({ images }),
-    });
-    result = await res.json();
-  }catch(e){
-    result = { provider:'mock', modelVersion:'n/a', commonName:null, scientificName:null, confidence:0, alternatives:[], visibleCharacteristics:[], requiresHumanReview:true, warnings:['Reconocimiento no disponible.'] };
+    img.src = url;
+    await img.decode();
+    const maxDim = 1280;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.82));
+  } finally {
+    URL.revokeObjectURL(url);
   }
-  wizardAiResult = result;
-  await supabase.rpc('forest_save_ai_prediction', {
-    p_tree_id: wizardTree.id, p_provider: result.provider, p_model_version: result.modelVersion,
-    p_common_name: result.commonName, p_scientific_name: result.scientificName, p_confidence: result.confidence,
-    p_alternatives: result.alternatives, p_visible_characteristics: result.visibleCharacteristics,
-    p_requires_human_review: true, p_warnings: result.warnings,
-  });
-  renderAiResult();
 }
 
-function renderAiResult(){
-  const wrap = document.getElementById('wizardStepContent');
-  const r = wizardAiResult;
-  if(!r || !r.commonName){
-    wrap.innerHTML = `<div class="warn-banner"><span class="material-symbols-outlined">info</span><div>Reconocimiento no disponible. Puedes continuar y elegir la especie tentativa manualmente o marcarla como "No identificada".</div></div>
-      <div class="row" style="margin-top:12px;"><button class="btn outline block" id="btnSinIdentificar">Marcar como No identificada</button></div>`;
-    document.getElementById('btnSinIdentificar').addEventListener('click', () => { wizardTree.nombre_comun_declarado = 'No identificada'; wizardTree.nombre_cientifico_tentativo = null; wizardStep++; renderWizardStep(); });
-    return;
-  }
-  const pct = Math.round(r.confidence * 100);
-  const circ = 2 * Math.PI * 24;
-  const offset = circ - (pct/100) * circ;
-  wrap.innerHTML = `
-    ${r.provider === 'mock' ? `<div class="warn-banner" style="background:var(--morado-bg);color:#4c1d95;"><span class="material-symbols-outlined">science</span><div><b>Modo de prueba (mock):</b> esta sugerencia es simulada al azar, no analiza tu foto real todavía. Se activa el reconocimiento real conectando una clave de Gemini (ver README).</div></div>` : ''}
-    <div class="card ai-card">
-      <div class="row" style="align-items:flex-start;">
-        <div style="flex:1;">
-          <div class="hint">Sugerencia principal (IA)</div>
-          <div style="font-size:19px;font-weight:700;color:var(--primary);">${escapeHtml(r.commonName)}</div>
-          <div class="hint" style="font-style:italic;">${escapeHtml(r.scientificName||'')}</div>
-        </div>
-        <div class="conf-ring">
-          <svg width="56" height="56"><circle cx="28" cy="28" r="24" stroke="#e1e3e4" stroke-width="6" fill="none"/><circle cx="28" cy="28" r="24" stroke="#003629" stroke-width="6" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"/></svg>
-          <div class="pct">${pct}%</div>
-        </div>
+async function hashDe(blob){
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// ---------- paso: ubicación
+
+function renderPasoUbicacion(wrap){
+  const d = wizardTree.data;
+  const prec = d.precision_m;
+  const cls = prec == null ? 'none' : prec <= 5 ? 'good' : prec <= 15 ? 'mid' : 'bad';
+  const calidad = prec == null ? '' : prec <= 2 ? 'Alta' : prec <= 5 ? 'Media' : 'Baja';
+  wrap.innerHTML = `<p class="hint">Captura la ubicación GPS desde donde estás parado frente al árbol.</p>
+    <div class="card gps-box">
+      <div class="gps-dot ${cls}"></div>
+      <div style="flex:1;">
+        <div>${d.lat != null ? Number(d.lat).toFixed(5)+', '+Number(d.lng).toFixed(5) : 'Sin ubicación capturada'}</div>
+        <div class="hint">Precisión: ${prec != null ? prec+' m'+(calidad?` (${calidad})`:'') : '—'}</div>
       </div>
-      ${r.visibleCharacteristics?.length ? `<div class="chip-row" style="margin-top:10px;">${r.visibleCharacteristics.map(c=>`<span class="chip">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
-      <div class="warn-banner"><span class="material-symbols-outlined">info</span><div>Sugerencia automatizada — requiere revisión humana.</div></div>
-      ${r.warnings?.length ? `<div class="hint" style="margin-top:6px;">${r.warnings.map(escapeHtml).join(' ')}</div>` : ''}
-      <div class="row" style="margin-top:12px;">
-        <button class="btn outline" id="btnNoIdent">No identificada</button>
-        <button class="btn" id="btnConfirmarEspecie" style="flex:1;">Confirmar especie sugerida</button>
-      </div>
+      <button class="btn outline small" id="btnGps" type="button">${d.lat != null ? 'Actualizar' : 'Capturar'}</button>
     </div>
-    ${r.alternatives?.length ? `<div class="card"><b>Otras posibles coincidencias</b><p class="hint" style="margin:4px 0 0;">Toca una opción para usarla como especie tentativa.</p>${r.alternatives.map((a,i)=>`<button type="button" class="alt-row" data-alt="${i}"><span>${escapeHtml(a.commonName||a.scientificName)}</span><span class="hint">${Math.round((a.confidence||0)*100)}%</span></button>`).join('')}</div>` : ''}
+    <div class="warn-banner ok">${ic('cloud_done')}<div>El GPS del teléfono funciona sin conexión: esta captura no necesita señal de datos.</div></div>`;
+
+  document.getElementById('btnGps').addEventListener('click', () => {
+    const b = document.getElementById('btnGps');
+    b.textContent = 'Obteniendo…'; b.disabled = true;
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      wizardTree.data.lat = pos.coords.latitude;
+      wizardTree.data.lng = pos.coords.longitude;
+      wizardTree.data.precision_m = Math.round(pos.coords.accuracy);
+      wizardTree.data.capturado_en = new Date().toISOString();
+      await guardarBorrador();
+      renderWizardStep();
+      await avisarCercanos();
+    }, (err) => {
+      UI.toast('No se pudo obtener la ubicación: ' + err.message, 'err');
+      b.textContent = 'Capturar'; b.disabled = false;
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+}
+
+/** Avisa de posibles duplicados. Necesita servidor, así que sin conexión no corre. */
+async function avisarCercanos(){
+  if(!navigator.onLine || wizardTree.data.lat == null) return;
+  try{
+    const { data } = await supabase.rpc('forest_nearby_trees', {
+      p_lat: wizardTree.data.lat, p_lng: wizardTree.data.lng, p_radius_m: 10,
+    });
+    const otros = (data || []).filter(x => x.id !== wizardTree.server_id);
+    if(otros.length){
+      UI.toast(`Ojo: ya hay ${otros.length} árbol(es) registrados a menos de 10 m. Verifica que no sea el mismo.`, 'warn', 6000);
+    }
+  }catch(e){ /* la comprobación de cercanía nunca debe bloquear el registro */ }
+}
+
+// ---------- paso: mediciones
+
+function renderPasoMediciones(wrap){
+  const d = wizardTree.data;
+  const condiciones = [['sano','Sano'],['danado','Dañado'],['seco','Seco'],['muerto','Muerto'],['no_determinado','No determinado']];
+  wrap.innerHTML = `
+    <div class="field"><label for="mAltura">Altura estimada (m)</label><input type="number" inputmode="decimal" step="0.1" id="mAltura" class="field-full" value="${d.altura_m ?? ''}"></div>
+    <div class="field"><label for="mDap">Circunferencia o DAP (cm)</label><input type="number" inputmode="decimal" step="0.1" id="mDap" class="field-full" value="${d.dap_cm ?? ''}"></div>
+    <div class="field"><label for="mCopa">Diámetro de copa (m, opcional)</label><input type="number" inputmode="decimal" step="0.1" id="mCopa" class="field-full" value="${d.diametro_copa_m ?? ''}"></div>
+    <div class="field"><label>Condición visible</label>
+      <div class="condicion-chips">${condiciones.map(([v,l]) => `<button type="button" class="chip ${d.condicion===v?'selected':''}" data-cond="${v}">${l}</button>`).join('')}</div>
+    </div>
+    <div class="field"><label for="mNombre">Nombre común (tentativo)</label><input type="text" id="mNombre" class="field-full" value="${escapeHtml(d.nombre_comun_declarado||'')}"></div>
+    <div class="field"><label for="mObs">Observaciones</label><textarea id="mObs" class="field-full">${escapeHtml(d.observaciones||'')}</textarea></div>
   `;
-  document.getElementById('btnConfirmarEspecie').addEventListener('click', () => { wizardTree.nombre_comun_declarado = r.commonName; wizardTree.nombre_cientifico_tentativo = r.scientificName; wizardStep++; renderWizardStep(); });
-  document.getElementById('btnNoIdent').addEventListener('click', () => { wizardTree.nombre_comun_declarado = 'No identificada'; wizardTree.nombre_cientifico_tentativo = null; wizardStep++; renderWizardStep(); });
-  wrap.querySelectorAll('[data-alt]').forEach(btn => btn.addEventListener('click', () => {
-    const alt = r.alternatives[Number(btn.dataset.alt)];
-    wizardTree.nombre_comun_declarado = alt.commonName || alt.scientificName;
-    wizardTree.nombre_cientifico_tentativo = alt.scientificName;
-    wizardStep++;
-    renderWizardStep();
+  wrap.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
+    wizardTree.data.condicion = b.dataset.cond;
+    wrap.querySelectorAll('[data-cond]').forEach(x => x.classList.toggle('selected', x===b));
   }));
 }
 
-document.getElementById('btnWizardBack').addEventListener('click', () => { if(wizardStep>0){ wizardStep--; renderWizardStep(); } });
+function leerMediciones(){
+  const num = (id) => {
+    const v = parseFloat(document.getElementById(id).value);
+    return Number.isFinite(v) ? v : null;
+  };
+  wizardTree.data.altura_m = num('mAltura');
+  wizardTree.data.dap_cm = num('mDap');
+  wizardTree.data.diametro_copa_m = num('mCopa');
+  wizardTree.data.nombre_comun_declarado = document.getElementById('mNombre').value.trim() || null;
+  wizardTree.data.observaciones = document.getElementById('mObs').value.trim() || null;
+}
+
+// ---------- paso: IA
+
+function cancelarAnalisis(){
+  if(wizardAiAbort){ wizardAiAbort.abort(); wizardAiAbort = null; }
+  if(wizardAiEstado === 'analizando') wizardAiEstado = 'inactivo';
+}
+
+function renderPasoIa(wrap){
+  if(wizardAiEstado === 'inactivo'){
+    if(navigator.onLine){ lanzarAnalisis(); return; }
+    wizardAiEstado = 'sin-conexion';
+  }
+
+  if(wizardAiEstado === 'analizando'){
+    wrap.innerHTML = `
+      <div class="card">
+        <div class="row" style="flex-wrap:nowrap;">
+          ${ic('sync','spin')}
+          <div style="flex:1;">
+            <b>Analizando las fotos…</b>
+            <div class="hint">Suele tardar unos segundos.</div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn outline small" id="btnCancelarIa" type="button">Cancelar análisis</button>
+          <button class="btn outline small" id="btnOmitirIa" type="button">Omitir y seguir</button>
+        </div>
+      </div>
+      <div class="warn-banner info">${ic('info')}<div>La sugerencia de la IA <b>nunca es una identificación definitiva</b>: siempre la revisa un supervisor.</div></div>`;
+    document.getElementById('btnCancelarIa').addEventListener('click', () => {
+      cancelarAnalisis(); wizardAiEstado = 'fallo'; renderWizardStep();
+    });
+    document.getElementById('btnOmitirIa').addEventListener('click', () => {
+      cancelarAnalisis(); wizardAiEstado = 'fallo'; wizardStep++; renderWizardStep();
+    });
+    return;
+  }
+
+  if(wizardAiEstado === 'listo' && wizardAiResult?.commonName){
+    const r = wizardAiResult;
+    const pct = Math.round((r.confidence || 0) * 100);
+    wrap.innerHTML = `
+      <div class="card ai-card">
+        <div class="row" style="flex-wrap:nowrap;">
+          <div class="conf-ring">
+            <svg width="56" height="56" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="24" fill="none" stroke="var(--surface-container)" stroke-width="6"></circle>
+              <circle cx="28" cy="28" r="24" fill="none" stroke="var(--primary)" stroke-width="6"
+                stroke-dasharray="${(pct/100*150.8).toFixed(1)} 150.8" stroke-linecap="round"></circle>
+            </svg>
+            <span class="pct">${pct}%</span>
+          </div>
+          <div style="flex:1;">
+            <b>${escapeHtml(r.commonName)}</b>
+            <div class="hint"><i>${escapeHtml(r.scientificName || 'sin nombre científico')}</i></div>
+          </div>
+        </div>
+        <button class="btn outline block small" id="btnUsarSugerencia" type="button" style="margin-top:12px;">Usar esta especie como tentativa</button>
+        ${(r.alternatives||[]).length ? `<div style="margin-top:10px;"><span class="hint">Otras posibilidades:</span>
+          ${r.alternatives.map((a,i) => `<button class="alt-row" data-alt="${i}" type="button"><span>${escapeHtml(a.commonName || a.common_name || a)}</span>${ic('chevron_right')}</button>`).join('')}</div>` : ''}
+      </div>
+      <div class="warn-banner">${ic('warning')}<div>Esto es una <b>sugerencia automática</b>, no una identificación definitiva. El supervisor la confirma o la corrige.</div></div>
+      <button class="btn outline block small" id="btnReanalizar" type="button">Analizar otra vez</button>`;
+
+    document.getElementById('btnUsarSugerencia').addEventListener('click', async () => {
+      wizardTree.data.nombre_comun_declarado = r.commonName;
+      wizardTree.data.nombre_cientifico_tentativo = r.scientificName || null;
+      await guardarBorrador();
+      UI.toast('Especie tentativa actualizada.', 'ok');
+    });
+    wrap.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', async () => {
+      const a = r.alternatives[Number(b.dataset.alt)];
+      wizardTree.data.nombre_comun_declarado = a.commonName || a.common_name || String(a);
+      wizardTree.data.nombre_cientifico_tentativo = a.scientificName || a.scientific_name || null;
+      await guardarBorrador();
+      UI.toast('Especie tentativa actualizada.', 'ok');
+    }));
+    document.getElementById('btnReanalizar').addEventListener('click', () => {
+      wizardAiEstado = 'inactivo'; renderWizardStep();
+    });
+    return;
+  }
+
+  // Sin conexión o análisis fallido: nunca se bloquea el registro.
+  const sinRed = wizardAiEstado === 'sin-conexion' || !navigator.onLine;
+  // Queda encolado para que el motor lo ejecute solo al volver la señal. Sin
+  // esto el análisis se perdía en silencio cuando se registraba sin conexión.
+  if(!wizardAiResult && !wizardTree.ai?.pendiente){
+    wizardTree.ai = { pendiente:true, result:null };
+    guardarBorrador();
+  }
+  wrap.innerHTML = `
+    <div class="warn-banner ${sinRed ? '' : 'mal'}">
+      ${ic(sinRed ? 'cloud_off' : 'error')}
+      <div>${sinRed
+        ? '<b>Análisis en espera.</b> El reconocimiento por foto necesita conexión. Queda en cola y se ejecuta solo al reconectar — <b>no te detiene</b>.'
+        : '<b>El análisis no se pudo completar.</b> Puedes elegir la especie a mano y continuar; se reintentará al sincronizar.'}</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <b>Elegir del catálogo</b>
+        <span class="hint">${especies.length} especies descargadas</span>
+      </div>
+      <input type="search" id="buscarEspecie" class="field-full" placeholder="Buscar especie…" style="margin-top:8px;">
+      <div class="lista-especies" id="listaEspecies"></div>
+      ${especies.length ? '' : '<p class="hint" style="margin-top:8px;">Todavía no se ha descargado el catálogo en este teléfono. Escribe el nombre común a mano en el paso anterior.</p>'}
+    </div>
+    ${sugerenciasCercaniaHtml()}`;
+
+  const input = document.getElementById('buscarEspecie');
+  const pintarLista = () => {
+    const q = input.value.trim().toLowerCase();
+    const lista = especies.filter(s => {
+      if(!q) return true;
+      const sin = Array.isArray(s.sinonimos) ? s.sinonimos.join(' ') : '';
+      return (s.nombre_comun||'').toLowerCase().includes(q)
+        || (s.nombre_cientifico||'').toLowerCase().includes(q)
+        || sin.toLowerCase().includes(q);
+    }).slice(0, 40);
+    document.getElementById('listaEspecies').innerHTML = lista.length
+      ? lista.map(s => `<button type="button" data-esp="${escapeHtml(s.id)}"><b>${escapeHtml(s.nombre_comun)}</b>${s.nombre_cientifico ? ` <span class="hint"><i>${escapeHtml(s.nombre_cientifico)}</i></span>` : ''}</button>`).join('')
+      : '<button type="button" disabled style="color:var(--muted);">Sin coincidencias</button>';
+    document.querySelectorAll('[data-esp]').forEach(b => b.addEventListener('click', async () => {
+      const s = especies.find(x => x.id === b.dataset.esp);
+      if(!s) return;
+      wizardTree.data.nombre_comun_declarado = s.nombre_comun;
+      wizardTree.data.nombre_cientifico_tentativo = s.nombre_cientifico || null;
+      await guardarBorrador();
+      UI.toast(`Especie tentativa: ${s.nombre_comun}`, 'ok');
+    }));
+  };
+  input.addEventListener('input', pintarLista);
+  pintarLista();
+}
+
+/**
+ * Sugerencia estadística a partir de lo ya registrado cerca. No es
+ * reconocimiento visual: se presenta como lo que es.
+ */
+function sugerenciasCercaniaHtml(){
+  const d = wizardTree.data;
+  if(d.lat == null) return '';
+  const cerca = localTrees
+    .filter(t => t.data?.lat != null && t.data?.nombre_comun_declarado)
+    .map(t => ({ nombre: t.data.nombre_comun_declarado, dist: distancia(d.lat, d.lng, t.data.lat, t.data.lng) }))
+    .filter(x => x.dist < 500);
+  if(!cerca.length) return '';
+  const conteo = {};
+  cerca.forEach(x => { conteo[x.nombre] = (conteo[x.nombre]||0) + 1; });
+  const top = Object.entries(conteo).sort((a,b) => b[1]-a[1]).slice(0,5);
+  return `<div class="card">
+    <b>Frecuentes en este sector</b>
+    <p class="hint">Calculado con tus registros guardados en el teléfono, a menos de 500 m. Es una pista estadística, no una identificación.</p>
+    <div class="chip-row" style="margin-top:8px;">
+      ${top.map(([n,c]) => `<span class="chip">${escapeHtml(n)} · ${c}</span>`).join('')}
+    </div>
+  </div>`;
+}
+
+function distancia(lat1, lon1, lat2, lon2){
+  const R = 6371000, rad = Math.PI/180;
+  const dLat = (lat2-lat1)*rad, dLon = (lon2-lon1)*rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+async function lanzarAnalisis(){
+  const fotos = Object.values(wizardPhotos).filter(f => f.blob);
+  if(!fotos.length){ wizardAiEstado = 'fallo'; renderWizardStep(); return; }
+
+  wizardAiEstado = 'analizando';
+  renderWizardStep();
+
+  wizardAiAbort = new AbortController();
+  const señal = wizardAiAbort.signal;
+  try{
+    const imagenes = [];
+    for(const f of fotos) imagenes.push(await blobABase64(f.blob));
+    const s = await supabase.auth.getSession();
+    const token = s.data.session?.access_token;
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/forest-ai-recognize`, {
+      method: 'POST', signal: señal,
+      headers: { 'Content-Type':'application/json', 'Authorization':`Bearer ${token}`, 'apikey': SUPABASE_KEY },
+      body: JSON.stringify({ images: imagenes }),
+    });
+    if(!res.ok) throw new Error('respuesta ' + res.status);
+    const r = await res.json();
+    if(señal.aborted) return;
+    wizardAiResult = r;
+    wizardAiEstado = r?.commonName ? 'listo' : 'fallo';
+    wizardTree.ai = { pendiente:false, result:r };
+    await guardarBorrador();
+    if(wizardTree.server_id) await sync.guardarPrediccion(wizardTree.server_id, r).catch(()=>{});
+  }catch(err){
+    if(señal.aborted) return;
+    wizardAiEstado = navigator.onLine ? 'fallo' : 'sin-conexion';
+    // Queda pendiente para ejecutarse solo cuando vuelva la conexión.
+    wizardTree.ai = { pendiente:true, result:null };
+    await guardarBorrador();
+  } finally {
+    wizardAiAbort = null;
+    renderWizardStep();
+  }
+}
+
+function blobABase64(blob){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1]);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+// ---------- paso: revisión
+
+function renderPasoRevision(wrap){
+  const d = wizardTree.data;
+  const fotos = Object.values(wizardPhotos);
+  wrap.innerHTML = `
+    <div class="card"><b>Fotos</b><div class="photo-grid" id="revisionFotos" style="margin-top:8px;"></div></div>
+    <div class="card">
+      <div class="summary-row"><span>Ubicación</span><b>${d.lat != null ? Number(d.lat).toFixed(5)+', '+Number(d.lng).toFixed(5) : '—'} ${d.precision_m != null ? `(±${d.precision_m} m)` : ''}</b></div>
+      <div class="summary-row"><span>Altura</span><b>${d.altura_m ?? '—'} m</b></div>
+      <div class="summary-row"><span>DAP</span><b>${d.dap_cm ?? '—'} cm</b></div>
+      <div class="summary-row"><span>Condición</span><b>${escapeHtml(d.condicion || '—')}</b></div>
+      <div class="summary-row"><span>Especie tentativa</span><b>${escapeHtml(d.nombre_comun_declarado || 'No identificada')}</b></div>
+    </div>
+    ${wizardTree.ai?.pendiente ? `<div class="warn-banner">${ic('schedule')}<div>El análisis de IA quedará en cola y se ejecutará al reconectar. No hace falta esperarlo.</div></div>` : ''}
+    <div class="warn-banner ${navigator.onLine ? 'info' : ''}">
+      ${ic(navigator.onLine ? 'cloud_upload' : 'cloud_off')}
+      <div>${navigator.onLine
+        ? 'Al enviar, el registro sale hacia tu supervisor y el servidor le asigna su código oficial.'
+        : '<b>Sin conexión.</b> El registro queda en cola y se enviará solo cuando haya señal. El código oficial se asigna en ese momento.'}</div>
+    </div>`;
+
+  const cont = document.getElementById('revisionFotos');
+  for(const f of fotos){
+    const img = document.createElement('img');
+    img.alt = f.tipo;
+    img.style.cssText = 'width:100%;height:100px;object-fit:cover;border-radius:8px;background:var(--surface-container);';
+    urlDeFoto(f).then(u => { if(u) img.src = u; });
+    cont.appendChild(img);
+  }
+}
+
+// ---------- guardado y navegación del asistente
+
+async function guardarBorrador(){
+  if(wizardTree.sync === 'sincronizado') wizardTree.sync = 'cola';
+  await store.putTree(wizardTree);
+}
+
+document.getElementById('btnWizardBack').addEventListener('click', () => {
+  if(WIZARD_STEPS[wizardStep] === 'mediciones') leerMediciones();
+  cancelarAnalisis();
+  if(wizardStep > 0){ wizardStep--; renderWizardStep(); }
+});
+
 document.getElementById('btnWizardNext').addEventListener('click', async () => {
   const name = WIZARD_STEPS[wizardStep];
-  const wrap = document.getElementById('wizardStepContent');
 
   if(name === 'fotos'){
-    if(!wizardPhotos.arbol_completo || !wizardPhotos.hoja || !wizardPhotos.corteza){
-      alert('Faltan fotos obligatorias: árbol completo, hoja y corteza.'); return;
+    if(!(wizardPhotos.arbol_completo && wizardPhotos.hoja && wizardPhotos.corteza)){
+      UI.toast('Faltan fotos obligatorias: árbol completo, hoja y corteza.', 'warn');
+      return;
     }
   }
-  if(name === 'mediciones'){
-    wizardTree.altura_m = parseFloat(document.getElementById('mAltura').value) || null;
-    wizardTree.dap_cm = parseFloat(document.getElementById('mDap').value) || null;
-    wizardTree.diametro_copa_m = parseFloat(document.getElementById('mCopa').value) || null;
-    wizardTree.condicion = wrap._getCondicion ? wrap._getCondicion() : wizardTree.condicion;
-    wizardTree.nombre_comun_declarado = document.getElementById('mNombre').value.trim() || null;
-    wizardTree.observaciones = document.getElementById('mObs').value.trim() || null;
-    const { error } = await supabase.rpc('forest_update_tree_draft', {
-      p_tree_id: wizardTree.id, p_lat: wizardTree.lat, p_lng: wizardTree.lng, p_precision_m: wizardTree.precision_m,
-      p_altura_m: wizardTree.altura_m, p_dap_cm: wizardTree.dap_cm, p_diametro_copa_m: wizardTree.diametro_copa_m,
-      p_condicion: wizardTree.condicion, p_observaciones: wizardTree.observaciones,
-      p_nombre_comun_declarado: wizardTree.nombre_comun_declarado, p_nombre_cientifico_tentativo: wizardTree.nombre_cientifico_tentativo,
-    });
-    if(error){ alert('No se pudo guardar: ' + error.message); return; }
-  }
   if(name === 'ubicacion'){
-    if(wizardTree.lat == null){ if(!confirm('No has capturado ubicación GPS. ¿Continuar de todas formas?')) return; }
-    await supabase.rpc('forest_update_tree_draft', { p_tree_id: wizardTree.id, p_lat: wizardTree.lat, p_lng: wizardTree.lng, p_precision_m: wizardTree.precision_m });
+    if(wizardTree.data.lat == null){
+      const seguir = await UI.confirmar('Sin ubicación GPS',
+        'No has capturado la ubicación. El registro se puede enviar igual, pero el supervisor no podrá situarlo en el mapa.',
+        'Continuar sin ubicación');
+      if(!seguir) return;
+    }
+    await guardarBorrador();
+  }
+  if(name === 'mediciones'){
+    leerMediciones();
+    await guardarBorrador();
   }
   if(name === 'ia'){
-    if(!wizardAiResult){ alert('Espera a que termine el análisis o continúa cuando esté listo.'); return; }
+    if(wizardAiEstado === 'analizando') return;   // el botón ya está deshabilitado
+    await guardarBorrador();
   }
   if(name === 'revision'){
-    if(!confirm('¿Enviar este registro para revisión del supervisor?')) return;
-    const { error } = await supabase.rpc('forest_submit_tree', { p_tree_id: wizardTree.id });
-    if(error){ alert('No se pudo enviar: ' + error.message); return; }
-    alert('Registro enviado. Código: ' + wizardTree.codigo_visible);
+    const seguir = await UI.confirmar('Enviar a revisión',
+      navigator.onLine
+        ? 'El registro pasará a tu supervisor y ya no podrás editarlo hasta que lo devuelva.'
+        : 'Sin conexión el registro queda en cola. Se enviará solo cuando haya señal.',
+      'Enviar registro');
+    if(!seguir) return;
+
+    wizardTree.quiere_enviar = true;
+    wizardTree.sync = 'cola';
+    await store.putTree(wizardTree);
+
+    if(navigator.onLine){
+      UI.toast('Enviando…', 'info');
+      await sync.sincronizar({ descargar:false });
+      const actualizado = await store.getTree(wizardTree.local_id);
+      if(actualizado?.codigo_visible){
+        UI.toast('Registro enviado. Código: ' + actualizado.codigo_visible, 'ok', 5000);
+      } else {
+        UI.toast('Registro guardado. Se enviará en cuanto sea posible.', 'warn');
+      }
+    } else {
+      UI.toast(`Guardado en el teléfono (${DB.refCorta(wizardTree.local_id)}). Se enviará solo al recuperar señal.`, 'ok', 5000);
+    }
+
     await loadHome();
     showView('home');
     return;
   }
+
   wizardStep++;
   renderWizardStep();
 });

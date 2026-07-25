@@ -1,0 +1,103 @@
+/*
+ * Componentes compartidos por las tres apps.
+ * Reutiliza las variables de color que cada pagina ya define en :root.
+ */
+
+/* ---------------------------------------------------------------- avisos */
+/* Sustituyen a alert()/confirm(): no bloquean el hilo ni sacan al usuario del
+   contexto, y en campo se leen sin tener que apuntar a un boton diminuto. */
+#fToasts{
+  position:fixed; left:0; right:0; bottom:calc(72px + env(safe-area-inset-bottom));
+  z-index:120; display:flex; flex-direction:column; align-items:center; gap:8px;
+  padding:0 14px; pointer-events:none;
+}
+.f-toast{
+  pointer-events:auto; max-width:520px; width:100%;
+  background:var(--text); color:#fff; border-radius:10px; padding:11px 14px;
+  font-size:13.5px; line-height:1.4; display:flex; gap:9px; align-items:flex-start;
+  box-shadow:0 6px 24px rgba(0,0,0,.22); animation:fToastIn .18s ease-out;
+}
+.f-toast .ic{margin-top:1px;}
+.f-toast.ok{background:var(--verde);}
+.f-toast.err{background:var(--rojo);}
+.f-toast.warn{background:var(--ambar); color:#241a00;}
+@keyframes fToastIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion:reduce){ .f-toast{animation:none;} }
+
+/* ---------------------------------------------------------------- hojas modales */
+.f-sheet-bg{
+  position:fixed; inset:0; background:rgba(10,20,16,.45); z-index:130;
+  display:flex; align-items:flex-end; justify-content:center; padding:0;
+}
+.f-sheet{
+  background:var(--surface); width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+  border-radius:16px 16px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 32px rgba(0,0,0,.2); animation:fSheetIn .2s ease-out;
+}
+@keyframes fSheetIn{from{transform:translateY(16px); opacity:.6;} to{transform:none; opacity:1;}}
+@media (prefers-reduced-motion:reduce){ .f-sheet{animation:none;} }
+@media (min-width:620px){
+  .f-sheet-bg{align-items:center;}
+  .f-sheet{border-radius:16px;}
+}
+.f-sheet h3{margin:0 0 6px; font-size:17px; color:var(--primary);}
+.f-sheet .f-sheet-actions{display:flex; flex-direction:column; gap:8px; margin-top:16px;}
+
+/* ---------------------------------------------------------------- estado de sincronizacion */
+.f-sync-pill{
+  display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700;
+  padding:4px 10px; border-radius:20px; white-space:nowrap; border:1px solid transparent;
+}
+.f-sync-pill .ic{width:14px; height:14px; stroke-width:2.3;}
+.f-sync-pill.ok{background:var(--verde-bg); color:var(--verde);}
+.f-sync-pill.cola{background:var(--ambar-bg); color:var(--ambar);}
+.f-sync-pill.enviando{background:var(--azul-bg); color:var(--azul);}
+.f-sync-pill.conflicto{background:var(--rojo-bg); color:var(--rojo);}
+.f-sync-pill.local{background:var(--gris-bg); color:var(--gris);}
+.f-sync-pill.ia{background:var(--morado-bg); color:var(--morado);}
+
+/* Aviso fijo de que se esta trabajando sin conexion. */
+.f-offline-bar{
+  display:flex; align-items:center; gap:8px; background:var(--ambar-bg); color:#5c3a00;
+  padding:8px 14px; font-size:12.5px; font-weight:600; border-bottom:1px solid var(--border);
+}
+
+/* ---------------------------------------------------------------- barra inferior fija del asistente */
+/* Antes los botones del asistente se perdian al hacer scroll. */
+.f-wizard-foot{
+  position:sticky; bottom:0; margin:16px -16px 0;
+  background:var(--surface); border-top:1px solid var(--border);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  display:flex; gap:10px; align-items:center; z-index:30;
+}
+.f-wizard-foot .f-grow{flex:1;}
+
+/* ---------------------------------------------------------------- medidor de espacio */
+.f-bar{height:8px; border-radius:5px; background:var(--surface-container); overflow:hidden; display:flex;}
+.f-bar i{display:block; height:100%;}
+.f-legend{display:flex; gap:14px; font-size:11px; color:var(--muted); flex-wrap:wrap;}
+.f-legend i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px;}
+
+/* ---------------------------------------------------------------- comparacion de versiones */
+.f-split{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+@media (max-width:420px){ .f-split{grid-template-columns:1fr;} }
+.f-side{border:1px solid var(--border); border-radius:10px; padding:10px;}
+.f-side.elegido{border-color:var(--primary); border-width:2px; background:var(--secondary-container);}
+.f-side .f-lab{
+  font-size:10px; letter-spacing:.09em; text-transform:uppercase; font-weight:700;
+  color:var(--muted); margin-bottom:6px;
+}
+.f-kv{display:flex; justify-content:space-between; gap:8px; padding:4px 0; font-size:12.5px; border-bottom:1px solid var(--border);}
+.f-kv:last-child{border-bottom:none;}
+.f-kv b{font-variant-numeric:tabular-nums;}
+.f-kv.difiere b{color:var(--naranja);}
+
+/* ---------------------------------------------------------------- varios */
+.f-skeleton{
+  background:linear-gradient(90deg,var(--surface-container) 25%,var(--secondary-container) 50%,var(--surface-container) 75%);
+  background-size:200% 100%; animation:fSk 1.3s linear infinite; border-radius:8px;
+}
+@keyframes fSk{to{background-position:-200% 0;}}
+@media (prefers-reduced-motion:reduce){ .f-skeleton{animation:none;} }
+.f-empty{text-align:center; padding:28px 16px; color:var(--muted);}
+.f-empty .ic{width:34px; height:34px; opacity:.5; margin-bottom:8px;}

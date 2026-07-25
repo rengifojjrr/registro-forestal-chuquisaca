@@ -1,0 +1,16 @@
+{
+  "name": "registro-forestal-chuquisaca",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Registro, monitoreo y trazabilidad de arboles. App estatica (sin build) con funcionamiento sin conexion.",
+  "scripts": {
+    "servir": "http-server -p 8123 -c-1 .",
+    "test": "node tests/01-arranque-sin-conexion.mjs && node tests/02-registro-sin-conexion.mjs",
+    "test:arranque": "node tests/01-arranque-sin-conexion.mjs",
+    "test:offline": "node tests/02-registro-sin-conexion.mjs"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "playwright": "^1.49.1"
+  }
+}
