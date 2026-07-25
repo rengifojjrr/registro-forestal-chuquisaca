@@ -7,11 +7,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#003629">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
-<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<link rel="stylesheet" href="vendor/base.css">
+<script src="vendor/icons.js" defer></script>
+<script src="vendor/supabase.js" defer></script>
+<script src="vendor/maplibre-gl.js" defer></script>
+<link href="vendor/maplibre-gl.css" rel="stylesheet">
+<script src="vendor/qrcode.js" defer></script>
 <style>
   :root{
     --primary:#003629; --primary-container:#1b4d3e; --on-primary-container:#9ed1bd;
@@ -227,7 +228,7 @@
 </div>
 
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl';

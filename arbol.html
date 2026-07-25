@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ficha de árbol · Registro Forestal Beta</title>
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/base.css">
+<script src="vendor/icons.js" defer></script>
+<script src="vendor/supabase.js" defer></script>
 <style>
   :root{ --primary:#003629; --primary-container:#1b4d3e; --border:#c0c9c3; --muted:#404945; --bg:#f8f9fa; --verde:#15803d; --verde-bg:#dcfce7; }
   *{box-sizing:border-box;}
@@ -40,7 +41,7 @@
   <footer>Esta es una ficha digital del programa piloto Registro Forestal Beta — Parque del Este.</footer>
 </div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const { createClient } = window.supabase;
 const SUPABASE_URL = 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
