@@ -26,6 +26,7 @@ const TILE_LIMIT = 350;
 
 const SHELL = [
   './',
+  './index.html',
   './registrador.html',
   './supervisor.html',
   './administrador.html',
@@ -115,7 +116,7 @@ self.addEventListener('fetch', (event) => {
             caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
             return res;
           })
-          .catch(async () => (await caches.match(req)) || (await caches.match('./registrador.html')))
+          .catch(async () => (await caches.match(req)) || (await caches.match('./index.html')))
       );
       return;
     }
