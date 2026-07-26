@@ -1,0 +1,52 @@
+# Publica la app en GitHub Pages.
+#
+# `configure-pages` con `enablement: true` activa Pages en el repositorio si
+# todavia no lo esta, asi que no hace falta tocar Settings a mano. Si la cuenta
+# no permite esa activacion automatica, el paso falla con un mensaje claro y
+# entonces si hay que activarlo desde Settings -> Pages.
+#
+# El sitio son archivos estaticos tal cual: no hay build ni dependencias que
+# instalar. Lo que esta en el repositorio es lo que se publica.
+
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches:
+      - claude/new-session-fjdmd7
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un despliegue a la vez; si llegan varios push seguidos, se publica el ultimo.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Pages (y activarlo si hace falta)
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Empaquetar el sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Desplegar
+        id: despliegue
+        uses: actions/deploy-pages@v4
