@@ -100,7 +100,7 @@ const ultimoLocal = () => page.evaluate(async () => {
 console.log('\n=== 1. Entrar con conexion y descargar el catalogo ===');
 await page.goto(`${BASE}/registrador.html`, { waitUntil: 'networkidle' });
 await page.fill('#loginEmail', 'registrador@demo.local');
-await page.fill('#loginPassword', 'ForestalDemo2026!');
+await page.fill('#loginPassword', 'clave-de-prueba');
 await page.click('#loginForm button[type="submit"]');
 await page.waitForSelector('#appShell:not(.hidden)', { timeout: 15000 });
 await page.waitForTimeout(1500);

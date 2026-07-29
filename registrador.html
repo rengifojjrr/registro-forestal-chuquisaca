@@ -155,8 +155,6 @@
       <div id="loginErr"></div>
     </form>
     <div class="demo-hint">
-      Cuenta demo: <b>registrador@demo.local</b> / <b>ForestalDemo2026!</b>
-      <div><button class="btn outline small" id="btnFillDemo" type="button" style="margin-top:8px;">Rellenar cuenta demo</button></div>
       <div style="margin-top:12px;"><button class="btn outline small" id="btnMostrarRegistro" type="button">¿No tienes cuenta? Regístrate como voluntario</button></div>
     </div>
   </div>
@@ -288,9 +286,9 @@ let modoOffline = false;   // sesion abierta sin poder verificar contra el servi
 
 // ============================================================ Autenticación
 
-document.getElementById('btnFillDemo').addEventListener('click', () => {
+document.getElementById('btnFillDemo')?.addEventListener('click', () => {
   document.getElementById('loginEmail').value = 'registrador@demo.local';
-  document.getElementById('loginPassword').value = 'ForestalDemo2026!';
+  document.getElementById('loginPassword').value = '';
 });
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {

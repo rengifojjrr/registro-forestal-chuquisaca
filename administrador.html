@@ -103,8 +103,6 @@
       <div id="loginErr"></div>
     </form>
     <div class="demo-hint">
-      Cuenta demo: <b>administrador@demo.local</b> / <b>ForestalDemo2026!</b>
-      <div><button class="btn outline small" id="btnFillDemo" type="button" style="margin-top:8px;">Rellenar cuenta demo</button></div>
     </div>
   </div>
 </div>
@@ -246,9 +244,9 @@ let profile = null;
 let allTrees = [];
 let map = null;
 
-document.getElementById('btnFillDemo').addEventListener('click', () => {
+document.getElementById('btnFillDemo')?.addEventListener('click', () => {
   document.getElementById('loginEmail').value = 'administrador@demo.local';
-  document.getElementById('loginPassword').value = 'ForestalDemo2026!';
+  document.getElementById('loginPassword').value = '';
 });
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
