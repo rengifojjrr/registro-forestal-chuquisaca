@@ -110,6 +110,8 @@
       <div id="loginErr"></div>
     </form>
     <div class="demo-hint">
+      Cuenta demo: <b>supervisor@demo.local</b> / <b>Bosque7-Revision-2026</b>
+      <div><button class="btn outline small" id="btnFillDemo" type="button" style="margin-top:8px;">Rellenar cuenta demo</button></div>
     </div>
   </div>
 </div>
@@ -203,7 +205,7 @@ let map = null;
 
 document.getElementById('btnFillDemo')?.addEventListener('click', () => {
   document.getElementById('loginEmail').value = 'supervisor@demo.local';
-  document.getElementById('loginPassword').value = '';
+  document.getElementById('loginPassword').value = 'Bosque7-Revision-2026';
 });
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();

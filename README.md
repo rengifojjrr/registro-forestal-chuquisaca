@@ -15,11 +15,11 @@ con QR para árboles aprobados.
 
 ## Cuentas de demostración
 
-| Rol | Correo |
-|---|---|
-| Registrador | `registrador@demo.local` |
-| Supervisor | `supervisor@demo.local` |
-| Administrador | `administrador@demo.local` |
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Registrador | `registrador@demo.local` | `Bosque7-Registro-2026` |
+| Supervisor | `supervisor@demo.local` | `Bosque7-Revision-2026` |
+| Administrador | `administrador@demo.local` | `Bosque7-Panel-2026` |
 
 Son cuentas reales de Supabase Auth (no un atajo de demo) — cambia estas
 contraseñas o crea cuentas nuevas desde el panel de administrador antes de
