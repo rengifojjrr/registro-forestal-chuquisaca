@@ -354,12 +354,18 @@ document.getElementById('registroForm').addEventListener('submit', async (e) => 
 });
 
 /** Verifica el perfil contra el servidor y guarda una copia para el modo sin conexión. */
-async function afterLogin(){
+async function afterLogin(sesionRestaurada = false){
   const { data, error } = await supabase.rpc('forest_get_my_profile');
   profile = Array.isArray(data) ? data[0] : data;
   if(error || !profile){
-    document.getElementById('loginErr').innerHTML = `<div class="err">No se pudo cargar el perfil.</div>`;
-    await supabase.auth.signOut(); return;
+    // Una sesión guardada que ya no vale (caducó o se revocó al cambiar la
+    // cuenta) no es una avería del sistema: basta con volver a entrar. Solo se
+    // muestra un error rojo si el intento de acceso fue manual.
+    await supabase.auth.signOut();
+    document.getElementById('loginErr').innerHTML = sesionRestaurada
+      ? `<div class="hint" style="margin-top:8px;">Tu sesión anterior expiró. Vuelve a iniciar sesión.</div>`
+      : `<div class="err">No se pudo verificar tu cuenta. Revisa tu conexión e inténtalo de nuevo.</div>`;
+    return;
   }
   if(profile.rol !== 'registrador'){
     document.getElementById('loginErr').innerHTML = `<div class="err">Esta cuenta tiene rol "${escapeHtml(profile.rol)}", no registrador.</div>`;
@@ -440,7 +446,7 @@ async function arrancarApp(){
     return;
   }
   if(navigator.onLine){
-    await afterLogin();
+    await afterLogin(true);
   } else {
     await afterLoginOffline();
   }
