@@ -2,94 +2,244 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ficha de árbol · Registro Forestal Beta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ficha del árbol · Registro Forestal</title>
+<meta name="theme-color" content="#003629">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/base.css">
 <script src="vendor/icons.js" defer></script>
 <script src="vendor/supabase.js" defer></script>
 <style>
-  :root{ --primary:#003629; --primary-container:#1b4d3e; --border:#c0c9c3; --muted:#404945; --bg:#f8f9fa; --verde:#15803d; --verde-bg:#dcfce7; }
-  .privacidad{display:flex;gap:9px;align-items:flex-start;margin:0 18px 18px;padding:10px 12px;
-    background:var(--verde-bg);color:#0c3d1e;border-radius:8px;font-size:12.5px;line-height:1.45;}
-  .privacidad .ic{width:16px;height:16px;flex:none;margin-top:1px;}
+  :root{
+    --primary:#003629; --primary-container:#1b4d3e; --on-primary-container:#9ed1bd;
+    --surface:#ffffff; --surface-container:#edeeef; --border:#c0c9c3;
+    --bg:#f8f9fa; --text:#191c1d; --muted:#404945; --gold:#c9a227;
+    --verde:#15803d; --verde-bg:#dcfce7; --ambar:#b45309; --ambar-bg:#fef3c7;
+    --azul:#2563eb; --azul-bg:#dbeafe;
+  }
   *{box-sizing:border-box;}
-  body{margin:0;font-family:'Public Sans',sans-serif;background:var(--bg);color:#191c1d;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;}
-  .material-symbols-outlined{vertical-align:middle;}
-  .card{background:#fff;border:1px solid var(--border);border-radius:16px;max-width:480px;width:100%;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.06);}
-  header{background:var(--primary-container);color:#fff;padding:22px;text-align:center;}
-  header .material-symbols-outlined{font-size:28px;}
-  header h1{font-size:17px;margin:8px 0 2px;}
-  header p{margin:0;font-size:12.5px;opacity:.85;}
-  .badge-ok{display:inline-flex;align-items:center;gap:6px;background:var(--verde-bg);color:var(--verde);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;margin:14px 20px 0;}
-  .content{padding:18px 22px 24px;}
-  .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
-  .row:last-child{border-bottom:none;}
-  .row span:first-child{color:var(--muted);}
-  .codigo{font-size:26px;font-weight:700;color:var(--primary);margin:0 0 4px;}
-  .photos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;}
-  .photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;}
-  footer{padding:12px 22px;background:#f3f4f5;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);text-align:center;}
-  .err{padding:24px;text-align:center;color:#b91c1c;}
+  body{
+    margin:0; background:var(--bg); color:var(--text); line-height:1.55;
+    font-family:'Public Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+    padding:18px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    max-width:520px; margin:0 auto; overflow:hidden; box-shadow:0 4px 22px rgba(0,40,28,.07);
+  }
+  header.cab{background:var(--primary); color:#e9f4ef; padding:20px 20px 18px; text-align:center;}
+  header.cab .ic{width:32px; height:32px; color:var(--on-primary-container);}
+  header.cab h1{margin:8px 0 2px; font-size:19px; letter-spacing:-.01em;}
+  header.cab p{margin:0; font-size:12.5px; color:#b9d6c9;}
+  .etiqueta{
+    display:inline-block; margin-top:10px; background:var(--gold); color:#241a00;
+    font-weight:800; font-size:13px; padding:4px 14px; border-radius:20px; letter-spacing:.02em;
+  }
+  .contenido{padding:18px 20px 22px;}
+  .estado{
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700;
+    padding:4px 11px; border-radius:20px; background:var(--verde-bg); color:var(--verde); margin-bottom:12px;
+  }
+  .estado .ic{width:14px; height:14px;}
+  h2.titulo{font-size:21px; margin:0 0 4px; color:var(--primary); letter-spacing:-.015em; text-wrap:balance;}
+  .cientifico{font-style:italic; color:var(--muted); font-size:14px; margin:0 0 12px;}
+  .resumen{font-size:14.5px; margin:0 0 16px;}
+  .fotos{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px;}
+  .fotos img{width:100%; height:130px; object-fit:cover; border-radius:10px; background:var(--surface-container);}
+  .fotos img:only-child{grid-column:1 / -1; height:200px;}
+  .fila{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px;}
+  .fila:last-child{border-bottom:none;}
+  .fila b{font-variant-numeric:tabular-nums;}
+
+  .bloque{border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-top:12px;}
+  .bloque h3{margin:0 0 5px; font-size:15px; color:var(--primary);}
+  .bloque p{margin:0; font-size:14px;}
+  .bloque.dato{display:flex; justify-content:space-between; align-items:center; gap:12px; background:var(--surface-container); border-color:transparent;}
+  .bloque.dato .et{font-size:13px; color:var(--muted);}
+  .bloque.dato .va{font-size:17px; font-weight:750; color:var(--primary);}
+  .bloque img{width:100%; border-radius:9px; margin-top:8px;}
+  .bloque .pie{font-size:12px; color:var(--muted); margin-top:6px;}
+  .bloque a.btn{
+    display:inline-flex; align-items:center; gap:6px; margin-top:10px; text-decoration:none;
+    background:var(--primary); color:#fff; border-radius:9px; padding:10px 15px; font-size:13.5px; font-weight:650;
+  }
+  /* Un bloque pagado se distingue siempre del contenido del programa. */
+  .bloque.patrocinado{border-color:var(--gold); border-width:2px; background:#fffdf5;}
+  .bloque.patrocinado .marca{
+    display:inline-block; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    font-weight:800; color:#7a5f00; background:#f6e9bd; border-radius:4px; padding:2px 7px; margin-bottom:7px;
+  }
+  .bloque.patrocinado a.btn{background:var(--gold); color:#241a00;}
+
+  .privacidad{
+    display:flex; gap:9px; align-items:flex-start; margin-top:18px; padding:11px 13px;
+    background:var(--verde-bg); color:#0c3d1e; border-radius:9px; font-size:12.5px;
+  }
+  .privacidad .ic{width:16px; height:16px; flex:none; margin-top:1px;}
+  .aviso{
+    display:flex; gap:9px; align-items:flex-start; padding:13px 15px; border-radius:10px;
+    font-size:14px; background:var(--ambar-bg); color:#5c3a00;
+  }
+  .aviso.info{background:var(--azul-bg); color:#10306e;}
+  .aviso .ic{flex:none; margin-top:2px;}
+  footer.pie{
+    text-align:center; padding:14px 20px 18px; font-size:11.5px; color:var(--muted);
+    border-top:1px solid var(--border);
+  }
+  .skel{background:var(--surface-container); border-radius:8px; height:14px; margin:9px 0; animation:p 1.3s infinite;}
+  @keyframes p{50%{opacity:.5}}
+  @media (prefers-reduced-motion:reduce){ .skel{animation:none} }
 </style>
 </head>
 <body>
-<div class="card" id="card">
-  <header>
-    <span class="material-symbols-outlined" style="font-size:32px;">forest</span>
-    <h1>Registro Forestal Beta</h1>
-    <p>Ficha digital de espécimen</p>
+<div class="card">
+  <header class="cab">
+    <span class="material-symbols-outlined">forest</span>
+    <h1>Registro Forestal</h1>
+    <p>Ficha digital del árbol</p>
+    <div id="etiquetaPlaca"></div>
   </header>
-  <div id="cardBody"><div class="content"><p class="hint">Cargando…</p></div></div>
-  <footer>Esta es una ficha digital del programa piloto Registro Forestal Beta — Parque del Este.</footer>
+  <div class="contenido" id="cuerpo">
+    <div class="skel" style="width:60%"></div>
+    <div class="skel" style="width:85%"></div>
+    <div class="skel" style="width:40%"></div>
+  </div>
+  <footer class="pie">Programa piloto · Parque del Este</footer>
 </div>
+
 <script type="module">
 const { createClient } = window.supabase;
 const SUPABASE_URL = 'https://vajbsfgojtunamhrzrpf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = (n) => window.ForestalIcons ? window.ForestalIcons.html(n) : '';
+const cuerpo = document.getElementById('cuerpo');
+
+/** Solo se aceptan enlaces http(s): el contenido es editable y no debe admitir esquemas peligrosos. */
+function urlSegura(u){
+  try{
+    const url = new URL(String(u), location.href);
+    return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : null;
+  }catch(e){ return null; }
+}
+
+function aviso(texto, tipo = ''){
+  cuerpo.innerHTML = `<div class="aviso ${tipo}">${ic(tipo === 'info' ? 'info' : 'warning')}<div>${esc(texto)}</div></div>`;
+}
+
+/** Convierte un bloque editable en HTML. Los tipos desconocidos se ignoran. */
+function pintarBloque(b){
+  if(!b || typeof b !== 'object') return '';
+  switch(b.tipo){
+    case 'dato':
+      return `<div class="bloque dato"><span class="et">${esc(b.etiqueta)}</span><span class="va">${esc(b.valor)}</span></div>`;
+    case 'texto':
+      return `<div class="bloque">${b.titulo ? `<h3>${esc(b.titulo)}</h3>` : ''}<p>${esc(b.cuerpo)}</p></div>`;
+    case 'imagen': {
+      const u = urlSegura(b.url);
+      if(!u) return '';
+      return `<div class="bloque"><img src="${esc(u)}" alt="${esc(b.pie || '')}">${b.pie ? `<div class="pie">${esc(b.pie)}</div>` : ''}</div>`;
+    }
+    case 'enlace': {
+      const u = urlSegura(b.url);
+      if(!u) return '';
+      return `<div class="bloque">${b.titulo ? `<h3>${esc(b.titulo)}</h3>` : ''}${b.cuerpo ? `<p>${esc(b.cuerpo)}</p>` : ''}
+        <a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(b.texto || 'Ver más')} ${ic('chevron_right')}</a></div>`;
+    }
+    case 'patrocinado': {
+      const u = urlSegura(b.url);
+      return `<div class="bloque patrocinado">
+        <span class="marca">Contenido patrocinado</span>
+        ${b.titulo ? `<h3>${esc(b.titulo)}</h3>` : ''}
+        ${b.cuerpo ? `<p>${esc(b.cuerpo)}</p>` : ''}
+        ${u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer sponsored">${esc(b.texto || 'Saber más')} ${ic('chevron_right')}</a>` : ''}
+      </div>`;
+    }
+    default: return '';
+  }
+}
 
 async function main(){
-  const codigo = new URLSearchParams(location.search).get('codigo');
-  const body = document.getElementById('cardBody');
-  if(!codigo){ body.innerHTML = '<div class="err">Falta el código del árbol en el enlace.</div>'; return; }
-  const { data, error } = await supabase.rpc('forest_get_arbol_publico', { p_codigo: codigo });
-  if(error || !data || !data.codigo_visible){
-    body.innerHTML = '<div class="err">No existe un árbol aprobado con ese código, o el enlace es incorrecto.</div>';
-    return;
+  const params = new URLSearchParams(location.search);
+  // ?t= es el formato de las placas nuevas. ?codigo= se mantiene para los QR
+  // impresos antes de que existiera el inventario de placas.
+  const token = params.get('t');
+  const codigo = params.get('codigo');
+
+  if(!token && !codigo){
+    return aviso('Este enlace no indica ningún árbol. Escanea el código QR de la placa.', 'info');
   }
-  const fotos = (data.fotos || []);
-  let fotosHtml = '';
-  if(fotos.length){
-    const urls = await Promise.all(fotos.map(async (path) => {
-      const { data: signed } = await supabase.storage.from('forest-photos').createSignedUrl(path, 3600);
-      return signed?.signedUrl;
-    }));
-    fotosHtml = `<div class="photos">${urls.filter(Boolean).map(u => `<img src="${u}" alt="Foto del árbol">`).join('')}</div>`;
+
+  let d;
+  if(token){
+    const { data, error } = await supabase.rpc('forest_qr_resolver', { p_token: token });
+    if(error) return aviso('No se pudo consultar la ficha. Revisa tu conexión e inténtalo de nuevo.');
+    d = data;
+  }else{
+    const { data, error } = await supabase.rpc('forest_get_arbol_publico', { p_codigo: codigo });
+    if(error || !data?.codigo_visible){
+      return aviso('No existe un árbol aprobado con ese código, o el enlace es incorrecto.');
+    }
+    d = { ...data, status:'ok', titulo: data.especie || 'Árbol registrado', bloques: [] };
   }
-  body.innerHTML = `
-    <div class="badge-ok"><span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>Aprobado — registro oficial del piloto</div>
-    <div class="content">
-      <p class="codigo">${escapeHtml(data.codigo_visible)}</p>
-      ${fotosHtml}
-      <div class="row"><span>Especie</span><b>${escapeHtml(data.especie || 'No identificada')}</b></div>
-      ${data.nombre_cientifico ? `<div class="row"><span>Nombre científico</span><b><i>${escapeHtml(data.nombre_cientifico)}</i></b></div>` : ''}
-      <div class="row"><span>Altura estimada</span><b>${data.altura_m ?? '—'} m</b></div>
-      <div class="row"><span>DAP</span><b>${data.dap_cm ?? '—'} cm</b></div>
-      <div class="row"><span>Condición</span><b>${escapeHtml(data.condicion || '—')}</b></div>
-      <div class="row"><span>Ubicación aproximada</span><b>${data.lat_aprox}, ${data.lng_aprox}</b></div>
-      <div class="row"><span>Fecha de registro</span><b>${new Date(data.creado).toLocaleDateString('es-ES')}</b></div>
-    </div>
-    <div class="privacidad">
-      <span class="material-symbols-outlined">shield</span>
+
+  if(d.etiqueta){
+    document.getElementById('etiquetaPlaca').innerHTML = `<span class="etiqueta">${esc(d.etiqueta)}</span>`;
+  }
+
+  const MENSAJES = {
+    desconocida: ['Esta placa no está registrada en el sistema. Puede ser de otro programa o estar dañada.', ''],
+    sin_asignar: ['Esta placa todavía no está asignada a ningún árbol. Un registrador la vinculará durante el censo.', 'info'],
+    no_publico:  [d.mensaje || 'Este árbol pertenece a un área de manejo forestal. Su información es de uso institucional.', 'info'],
+    en_revision: ['Este árbol ya fue registrado y está en revisión. Su ficha se publicará cuando un supervisor la apruebe.', 'info'],
+    no_publicado:['La ficha de este árbol no está publicada en este momento.', 'info'],
+  };
+  if(d.status !== 'ok'){
+    const [texto, tipo] = MENSAJES[d.status] || ['No se pudo mostrar la ficha de este árbol.', ''];
+    return aviso(texto, tipo);
+  }
+
+  const filas = [
+    ['Especie', d.especie || 'No identificada'],
+    ['Altura estimada', d.altura_m != null ? d.altura_m + ' m' : null],
+    ['Diámetro del tronco', d.dap_cm != null ? d.dap_cm + ' cm' : null],
+    ['Condición', d.condicion],
+    ['Registrado', d.creado ? new Date(d.creado).toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : null],
+    ['Código', d.codigo_visible],
+  ].filter(([, v]) => v != null && v !== '');
+
+  cuerpo.innerHTML = `
+    <span class="estado">${ic('verified')}Registro verificado</span>
+    <h2 class="titulo">${esc(d.titulo)}</h2>
+    ${d.nombre_cientifico ? `<p class="cientifico">${esc(d.nombre_cientifico)}</p>` : ''}
+    ${d.resumen ? `<p class="resumen">${esc(d.resumen)}</p>` : ''}
+    <div class="fotos" id="fotos"></div>
+    <div>${filas.map(([k, v]) => `<div class="fila"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    ${d.descripcion_especie ? `<div class="bloque"><h3>Sobre la especie</h3><p>${esc(d.descripcion_especie)}</p></div>` : ''}
+    ${(d.bloques || []).map(pintarBloque).join('')}
+    <div class="privacidad">${ic('shield')}
       <span>La ubicación se muestra redondeada a la zona. Las coordenadas exactas y los
       datos de quien registró el árbol no son públicos.</span>
-    </div>
-  `;
+    </div>`;
+
+  const cont = document.getElementById('fotos');
+  const rutas = d.fotos || [];
+  if(!rutas.length){ cont.remove(); return; }
+  for(const ruta of rutas){
+    const { data: firmada } = await supabase.storage.from('forest-photos').createSignedUrl(ruta, 3600);
+    if(!firmada?.signedUrl) continue;
+    const img = document.createElement('img');
+    img.src = firmada.signedUrl;
+    img.alt = 'Fotografía del árbol ' + (d.etiqueta || d.codigo_visible || '');
+    img.loading = 'lazy';
+    cont.appendChild(img);
+  }
+  if(!cont.children.length) cont.remove();
 }
-main();
+
+main().catch(() => aviso('Ocurrió un problema al mostrar la ficha. Inténtalo de nuevo en unos minutos.'));
 </script>
 </body>
 </html>

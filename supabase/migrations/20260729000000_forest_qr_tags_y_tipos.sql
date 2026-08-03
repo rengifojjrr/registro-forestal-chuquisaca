@@ -1,0 +1,25 @@
+-- Placas QR reeditables y dos tipos de arbol.
+--
+-- Idea rectora: un QR impreso NO se puede editar, pero lo que resuelve si. La
+-- placa lleva un token corto y opaco que jamas cambia, y todo lo demas (a que
+-- arbol apunta, que contenido se muestra, si hay anuncios) vive en la base de
+-- datos y se edita cuando haga falta.
+--
+-- El SQL completo aplicado esta en el historial de migraciones de Supabase con
+-- los nombres forest_qr_tags_y_tipos_de_arbol y forest_qr_funciones.
+--
+-- Resumen de lo que crea:
+--   forest_tree_tipo        enum PUBLICO | MANEJO
+--   forest_trees.tipo       columna, por defecto PUBLICO
+--   forest_qr_batches       lotes de impresion
+--   forest_qr_counter       numeracion global de placas, sin repeticiones
+--   forest_qr_tags          inventario de placas (token, numero, estado, arbol)
+--   forest_public_content   contenido publico editable por bloques
+--
+-- Funciones:
+--   forest_qr_generar_lote          admin: emite N placas numeradas
+--   forest_qr_listar_lotes/placas   admin: inventario
+--   forest_qr_vincular              registrador (arbol propio) o admin
+--   forest_qr_reponer               admin: sustituye placa danada sin perder identidad
+--   forest_public_content_guardar   admin o supervisor: edita la ficha publica
+--   forest_qr_resolver              ANONIMO: destino del QR
