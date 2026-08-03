@@ -19,7 +19,7 @@
  *                    visitadas se vean sin conexion.
  */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `forestal-shell-${VERSION}`;
 const TILE_CACHE = `forestal-tiles-${VERSION}`;
 const TILE_LIMIT = 350;

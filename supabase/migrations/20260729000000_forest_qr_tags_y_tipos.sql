@@ -23,3 +23,13 @@
 --   forest_qr_reponer               admin: sustituye placa danada sin perder identidad
 --   forest_public_content_guardar   admin o supervisor: edita la ficha publica
 --   forest_qr_resolver              ANONIMO: destino del QR
+
+-- Migracion forest_plantilla_publica_global (aplicada despues):
+--   forest_public_templates   contenido que aparece en TODAS las fichas de un
+--                             tipo de arbol, con bloques antes y despues del
+--                             contenido propio de cada arbol.
+--   forest_aplicar_marcadores sustituye {{etiqueta}} {{codigo}} {{especie}}
+--                             {{altura}} {{dap}} {{diametro_copa}}
+--                             {{condicion}} {{anio}} con los datos del arbol.
+--   forest_plantilla_guardar/obtener  admin
+--   forest_qr_resolver        reescrita para componer plantilla + contenido.

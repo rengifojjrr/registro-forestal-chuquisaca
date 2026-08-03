@@ -200,6 +200,68 @@
         <div class="card table-scroll"><table><thead><tr><th>Acción</th><th>Estado anterior</th><th>Estado nuevo</th><th>Comentario</th><th>Fecha</th></tr></thead><tbody id="auditoriaBody"></tbody></table></div>
       </section>
 
+
+      <section id="viewPlacas" class="hidden">
+        <h2 class="section-title">Placas QR</h2>
+
+        <div class="card">
+          <b>Generar un lote</b>
+          <p class="hint" style="margin:4px 0 12px;">Cada placa recibe un código único e irrepetible. La numeración visible
+          (Árbol 001, 002…) es correlativa y nunca se repite entre lotes.</p>
+          <div class="row">
+            <div class="field" style="flex:2;min-width:180px;">
+              <label for="loteNombre">Nombre del lote</label>
+              <input type="text" id="loteNombre" class="field-full" placeholder="Ej.: Sector norte, marzo">
+            </div>
+            <div class="field" style="flex:1;min-width:110px;">
+              <label for="loteCantidad">Cantidad</label>
+              <input type="number" id="loteCantidad" class="field-full" value="200" min="1" max="2000">
+            </div>
+            <div class="field" style="flex:1;min-width:150px;">
+              <label for="loteTipo">Tipo de árbol</label>
+              <select id="loteTipo" class="field-full">
+                <option value="PUBLICO">Público (ficha abierta)</option>
+                <option value="MANEJO">Manejo forestal (uso interno)</option>
+              </select>
+            </div>
+            <div class="field" style="flex:1;min-width:110px;">
+              <label for="lotePrefijo">Prefijo</label>
+              <input type="text" id="lotePrefijo" class="field-full" value="Árbol">
+            </div>
+          </div>
+          <button class="btn gold" id="btnGenerarLote"><span class="material-symbols-outlined">add_circle</span> Generar lote</button>
+        </div>
+
+        <div class="card">
+          <b>Lotes generados</b>
+          <div id="listaLotes" style="margin-top:8px;"><p class="hint">Cargando…</p></div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <b>Ficha pública de todos los árboles</b>
+            <span class="badge APROBADO" id="plantillaEstado"></span>
+          </div>
+          <p class="hint" style="margin:4px 0 10px;">Lo que escribas aquí aparece en <b>todas</b> las fichas públicas a la vez.
+          Puedes usar marcadores que se rellenan solos con los datos de cada árbol:
+          <code>{{etiqueta}}</code> <code>{{codigo}}</code> <code>{{especie}}</code>
+          <code>{{altura}}</code> <code>{{dap}}</code> <code>{{diametro_copa}}</code>
+          <code>{{condicion}}</code> <code>{{anio}}</code>.</p>
+          <div class="field">
+            <label for="plantillaAntes">Secciones antes de los datos del árbol (JSON)</label>
+            <textarea id="plantillaAntes" class="field-full" style="min-height:110px;font-family:ui-monospace,monospace;font-size:12.5px;"></textarea>
+          </div>
+          <div class="field">
+            <label for="plantillaDespues">Secciones después (curiosidades, preguntas…) (JSON)</label>
+            <textarea id="plantillaDespues" class="field-full" style="min-height:150px;font-family:ui-monospace,monospace;font-size:12.5px;"></textarea>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnGuardarPlantilla"><span class="material-symbols-outlined">save</span> Guardar plantilla</button>
+            <button class="btn outline" id="btnEjemploPlantilla">Insertar ejemplo</button>
+          </div>
+        </div>
+      </section>
+
       <section id="viewExportar" class="hidden">
         <h2 class="section-title">Exportaciones</h2>
         <div class="card row">
@@ -215,6 +277,7 @@
     <button data-view="arboles"><span class="material-symbols-outlined">park</span><span>Árboles</span></button>
     <button data-view="usuarios"><span class="material-symbols-outlined">group</span><span>Usuarios</span></button>
     <button data-view="especies"><span class="material-symbols-outlined">nature_people</span><span>Especies</span></button>
+    <button data-view="placas"><span class="material-symbols-outlined">qr_code_2</span><span>Placas QR</span></button>
     <button data-view="auditoria"><span class="material-symbols-outlined">history</span><span>Auditoría</span></button>
     <button data-view="exportar"><span class="material-symbols-outlined">download</span><span>Exportar</span></button>
   </nav>
@@ -292,13 +355,14 @@ async function afterLogin(sesionRestaurada = false){
 document.querySelectorAll('nav.bottomnav button').forEach(btn => {
   btn.addEventListener('click', async () => {
     document.querySelectorAll('nav.bottomnav button').forEach(b => b.classList.toggle('active', b===btn));
-    ['Dashboard','Mapa','Arboles','Usuarios','Especies','Auditoria','Exportar'].forEach(v => document.getElementById('view'+v).classList.add('hidden'));
-    const map2 = { dashboard:'Dashboard', mapa:'Mapa', arboles:'Arboles', usuarios:'Usuarios', especies:'Especies', auditoria:'Auditoria', exportar:'Exportar' };
+    ['Dashboard','Mapa','Arboles','Usuarios','Especies','Placas','Auditoria','Exportar'].forEach(v => document.getElementById('view'+v).classList.add('hidden'));
+    const map2 = { dashboard:'Dashboard', mapa:'Mapa', arboles:'Arboles', usuarios:'Usuarios', especies:'Especies', placas:'Placas', auditoria:'Auditoria', exportar:'Exportar' };
     document.getElementById('view'+map2[btn.dataset.view]).classList.remove('hidden');
     if(btn.dataset.view==='mapa') await loadMapa();
     if(btn.dataset.view==='arboles') await loadArboles();
     if(btn.dataset.view==='usuarios') await loadUsuarios();
     if(btn.dataset.view==='especies'){ await loadEspecies(); await loadSolicitudesEspecie(); }
+    if(btn.dataset.view==='placas'){ await loadLotes(); await loadPlantilla(); }
     if(btn.dataset.view==='auditoria') await loadAuditoria();
   });
 });
@@ -666,6 +730,167 @@ document.getElementById('btnExportAudit').addEventListener('click', async () => 
   const { data } = await supabase.rpc('forest_list_audit');
   downloadFile('auditoria.json', JSON.stringify(data, null, 2), 'application/json');
 });
+
+// ============================================================ Placas QR
+
+const TIPO_ETIQUETA = { PUBLICO:'Público', MANEJO:'Manejo forestal' };
+
+async function loadLotes(){
+  const wrap = document.getElementById('listaLotes');
+  const { data, error } = await supabase.rpc('forest_qr_listar_lotes');
+  if(error){ wrap.innerHTML = `<p class="hint">No se pudieron cargar los lotes: ${escapeHtml(error.message)}</p>`; return; }
+  const lotes = data || [];
+  if(!lotes.length){ wrap.innerHTML = '<p class="hint">Todavía no has generado ningún lote.</p>'; return; }
+  wrap.innerHTML = lotes.map(l => `
+    <div class="row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:10px 0;gap:8px;">
+      <div style="flex:1;min-width:170px;">
+        <b>${escapeHtml(l.batch.nombre)}</b>
+        <div class="hint">${l.batch.cantidad} placas · ${escapeHtml(l.batch.prefijo_etiqueta)} ${l.batch.numero_desde}–${l.batch.numero_hasta}
+        · ${TIPO_ETIQUETA[l.batch.tipo_previsto] || l.batch.tipo_previsto}
+        · ${l.usadas} en uso, ${l.disponibles} libres</div>
+      </div>
+      <button class="btn outline small" data-imprimir="${l.batch.id}">
+        <span class="material-symbols-outlined">qr_code_2</span> Imprimir
+      </button>
+    </div>`).join('');
+  wrap.querySelectorAll('[data-imprimir]').forEach(b =>
+    b.addEventListener('click', () => imprimirLote(b.dataset.imprimir)));
+}
+
+document.getElementById('btnGenerarLote').addEventListener('click', async () => {
+  const btn = document.getElementById('btnGenerarLote');
+  const cantidad = parseInt(document.getElementById('loteCantidad').value, 10);
+  if(!Number.isFinite(cantidad) || cantidad < 1 || cantidad > 2000){
+    window.ForestalUI.toast('La cantidad debe estar entre 1 y 2000.', 'warn'); return;
+  }
+  const seguir = await window.ForestalUI.confirmar('Generar lote',
+    `Se crearán ${cantidad} placas con códigos únicos. Los números visibles continúan la numeración global y no se pueden reutilizar.`,
+    `Generar ${cantidad}`);
+  if(!seguir) return;
+
+  btn.disabled = true;
+  const { error } = await supabase.rpc('forest_qr_generar_lote', {
+    p_nombre: document.getElementById('loteNombre').value.trim() || 'Lote sin nombre',
+    p_cantidad: cantidad,
+    p_tipo: document.getElementById('loteTipo').value,
+    p_prefijo: document.getElementById('lotePrefijo').value.trim() || 'Árbol',
+    p_notas: null,
+  });
+  btn.disabled = false;
+  if(error){ window.ForestalUI.toast('No se pudo generar: ' + error.message, 'err'); return; }
+  window.ForestalUI.toast(`${cantidad} placas generadas.`, 'ok');
+  document.getElementById('loteNombre').value = '';
+  await loadLotes();
+});
+
+/**
+ * Hoja lista para imprenta. Se abre en una ventana nueva con su propio CSS de
+ * impresión: cada placa lleva su QR, el número visible y el código corto, que
+ * permite localizar el árbol a mano si el QR se deteriora.
+ */
+async function imprimirLote(batchId){
+  window.ForestalUI.toast('Preparando la hoja de impresión…', 'info');
+  const { data, error } = await supabase.rpc('forest_qr_listar_placas', { p_batch_id: batchId, p_estado: null });
+  if(error || !data?.length){ window.ForestalUI.toast('No se pudieron cargar las placas.', 'err'); return; }
+
+  const base = new URL('arbol.html', location.href).href;
+  const celdas = data.map(({ tag }) => {
+    const qr = qrcode(0, 'M');
+    qr.addData(base + '?t=' + tag.token);
+    qr.make();
+    return `<div class="placa">
+      ${qr.createImgTag(4, 0)}
+      <div class="num">${escapeHtml(tag.etiqueta_visible)}</div>
+      <div class="tok">${escapeHtml(tag.token)}</div>
+    </div>`;
+  }).join('');
+
+  const w = window.open('', '_blank');
+  if(!w){ window.ForestalUI.toast('El navegador bloqueó la ventana de impresión.', 'warn'); return; }
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">
+    <title>Placas QR — ${data.length} unidades</title>
+    <style>
+      @page{ size:A4; margin:10mm; }
+      body{ font-family:system-ui,sans-serif; margin:0; }
+      .hoja{ display:grid; grid-template-columns:repeat(4,1fr); gap:6mm; }
+      .placa{
+        border:1px dashed #999; border-radius:3mm; padding:4mm 2mm 3mm;
+        text-align:center; break-inside:avoid; page-break-inside:avoid;
+      }
+      .placa img{ width:100%; max-width:32mm; height:auto; display:block; margin:0 auto; }
+      .num{ font-weight:800; font-size:11pt; margin-top:2mm; }
+      .tok{ font-family:ui-monospace,monospace; font-size:8pt; color:#555; letter-spacing:.08em; }
+      .cab{ margin-bottom:6mm; }
+      .cab h1{ font-size:13pt; margin:0 0 1mm; }
+      .cab p{ font-size:9pt; color:#555; margin:0; }
+      @media print{ .cab .noimp{ display:none; } }
+    </style></head><body>
+    <div class="cab">
+      <h1>Placas QR · ${data.length} unidades</h1>
+      <p>Corta por la línea punteada. El código corto bajo cada QR permite localizar el árbol a mano si la placa se deteriora.</p>
+      <p class="noimp" style="margin-top:3mm;"><button onclick="window.print()">Imprimir</button></p>
+    </div>
+    <div class="hoja">${celdas}</div>
+    </body></html>`);
+  w.document.close();
+}
+
+// ---------- plantilla global de las fichas públicas
+
+const EJEMPLO_ANTES = [
+  { tipo:'texto', titulo:'Este árbol está censado',
+    cuerpo:'Forma parte del inventario forestal del programa. Su ficha es {{etiqueta}} y su código oficial {{codigo}}.' },
+];
+const EJEMPLO_DESPUES = [
+  { tipo:'pregunta', pregunta:'¿Cuánta sombra da un árbol como este?',
+    respuesta:'Con {{diametro_copa}} de copa, en un mediodía despejado da sombra para varias personas.' },
+  { tipo:'pregunta', pregunta:'¿Quién comprobó que es un {{especie}}?',
+    respuesta:'Un supervisor revisó las fotos y confirmó la especie antes de publicar esta ficha.' },
+  { tipo:'texto', titulo:'Cuídalo',
+    cuerpo:'No claves nada en su tronco ni cuelgues objetos de sus ramas. Si lo ves dañado, avísanos.' },
+];
+
+async function loadPlantilla(){
+  const { data, error } = await supabase.rpc('forest_plantilla_obtener', { p_ambito: 'PUBLICO' });
+  const badge = document.getElementById('plantillaEstado');
+  if(error){ badge.textContent = 'no disponible'; return; }
+  const t = data || {};
+  document.getElementById('plantillaAntes').value = JSON.stringify(t.bloques_antes || [], null, 2);
+  document.getElementById('plantillaDespues').value = JSON.stringify(t.bloques_despues || [], null, 2);
+  const n = (t.bloques_antes || []).length + (t.bloques_despues || []).length;
+  badge.textContent = n ? `${n} sección(es) en todas las fichas` : 'sin secciones';
+}
+
+document.getElementById('btnEjemploPlantilla').addEventListener('click', () => {
+  document.getElementById('plantillaAntes').value = JSON.stringify(EJEMPLO_ANTES, null, 2);
+  document.getElementById('plantillaDespues').value = JSON.stringify(EJEMPLO_DESPUES, null, 2);
+  window.ForestalUI.toast('Ejemplo cargado. Revísalo y guarda.', 'info');
+});
+
+document.getElementById('btnGuardarPlantilla').addEventListener('click', async () => {
+  let antes, despues;
+  try{
+    antes = JSON.parse(document.getElementById('plantillaAntes').value || '[]');
+    despues = JSON.parse(document.getElementById('plantillaDespues').value || '[]');
+  }catch(e){
+    window.ForestalUI.toast('El formato no es válido. Revisa comas y comillas.', 'err'); return;
+  }
+  if(!Array.isArray(antes) || !Array.isArray(despues)){
+    window.ForestalUI.toast('Cada campo debe ser una lista de secciones entre corchetes.', 'err'); return;
+  }
+  const seguir = await window.ForestalUI.confirmar('Actualizar todas las fichas',
+    'Este cambio se verá de inmediato en la ficha pública de todos los árboles del programa.',
+    'Aplicar a todas');
+  if(!seguir) return;
+
+  const { error } = await supabase.rpc('forest_plantilla_guardar', {
+    p_ambito: 'PUBLICO', p_bloques_antes: antes, p_bloques_despues: despues, p_publicado: true,
+  });
+  if(error){ window.ForestalUI.toast('No se pudo guardar: ' + error.message, 'err'); return; }
+  window.ForestalUI.toast('Plantilla aplicada a todas las fichas públicas.', 'ok');
+  await loadPlantilla();
+});
+
 </script>
 </body>
 </html>
