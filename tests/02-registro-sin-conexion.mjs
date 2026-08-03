@@ -184,6 +184,19 @@ check(est.estado === 'ENVIADO', 'queda enviado a revision del supervisor', est.e
 check(est.fotosSubidas === 3, `las 3 fotos se subieron (${est.fotosSubidas})`);
 check(est.iaPendiente === false, 'el analisis de IA pendiente se ejecuto al reconectar');
 
+// Regresion: la sugerencia se calculaba en el telefono y nunca llegaba al
+// servidor, porque cuando se pedia el analisis el arbol aun no tenia
+// identificador remoto. El supervisor la recibia como "No disponible".
+const prediccion = await page.evaluate(() => {
+  const llamadas = window.__backendSimulado.llamadas
+    .filter((c) => c.nombre === 'forest_save_ai_prediction');
+  return { veces: llamadas.length, treeId: llamadas[0]?.args?.p_tree_id || null,
+           especie: llamadas[0]?.args?.p_common_name || null };
+});
+check(prediccion.veces >= 1 && prediccion.treeId === est.server_id,
+  'la sugerencia de la IA queda guardada en el servidor', JSON.stringify(prediccion));
+check(prediccion.especie === 'Araguaney', 'se guarda la especie que devolvio el analisis');
+
 console.log('\n=== 5. Sincronizar de nuevo no duplica ===');
 const antes = await page.evaluate(() => window.__backendSimulado.arboles.length);
 await page.evaluate(() => window.dispatchEvent(new Event('online')));

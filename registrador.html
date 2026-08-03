@@ -1244,7 +1244,9 @@ function renderPasoIa(wrap){
       ${ic(sinRed ? 'cloud_off' : 'error')}
       <div>${sinRed
         ? '<b>Análisis en espera.</b> El reconocimiento por foto necesita conexión. Queda en cola y se ejecuta solo al reconectar — <b>no te detiene</b>.'
-        : '<b>El análisis no se pudo completar.</b> Puedes elegir la especie a mano y continuar; se reintentará al sincronizar.'}</div>
+        : (wizardAiResult?.warnings?.length
+            ? escapeHtml(wizardAiResult.warnings[0])
+            : '<b>El análisis no se pudo completar.</b> Puedes elegir la especie a mano y continuar; se reintentará al sincronizar.')}</div>
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;">
@@ -1338,9 +1340,19 @@ async function lanzarAnalisis(){
     if(señal.aborted) return;
     wizardAiResult = r;
     wizardAiEstado = r?.commonName ? 'listo' : 'fallo';
-    wizardTree.ai = { pendiente:false, result:r };
+    // `guardada` marca si la sugerencia ya llegó al servidor. Durante un
+    // registro nuevo el árbol todavía no tiene server_id (se lo asigna la
+    // sincronización, al final), así que la predicción no se puede enviar
+    // aquí: viaja después, con el resto del registro.
+    wizardTree.ai = { pendiente:false, result:r, guardada:false };
     await guardarBorrador();
-    if(wizardTree.server_id) await sync.guardarPrediccion(wizardTree.server_id, r).catch(()=>{});
+    if(wizardTree.server_id){
+      try{
+        await sync.guardarPrediccion(wizardTree.server_id, r);
+        wizardTree.ai.guardada = true;
+        await guardarBorrador();
+      }catch(e){ /* queda pendiente: la sincronización la reintenta */ }
+    }
   }catch(err){
     if(señal.aborted) return;
     wizardAiEstado = navigator.onLine ? 'fallo' : 'sin-conexion';

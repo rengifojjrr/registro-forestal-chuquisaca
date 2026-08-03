@@ -56,7 +56,7 @@
       else if (t.sync === 'bloqueado') r.bloqueados++;
       else if (t.sync === 'sincronizado') r.sincronizados++;
       else r.pendientes++;
-      if (t.ai && t.ai.pendiente) r.iaPendiente++;
+      if (t.ai && (t.ai.pendiente || (t.ai.result && !t.ai.guardada))) r.iaPendiente++;
     });
     r.enCola = r.pendientes + r.errores;
     return r;
@@ -296,25 +296,52 @@
 
   // ------------------------------------------------------------ IA diferida
 
+  /**
+   * Resuelve las dos deudas que puede tener la IA de un registro:
+   *  a) analisis nunca ejecutado (se capturo sin conexion), y
+   *  b) analisis ya hecho en el telefono pero que todavia no llego al servidor,
+   *     porque cuando se calculo el arbol aun no tenia identificador remoto.
+   * Sin (b) la sugerencia se veia en el asistente y luego se perdia: el
+   * supervisor la recibia como "No disponible".
+   */
   Sync.prototype.procesarIaPendiente = async function () {
     var trees = await this.store.allTrees();
-    var pend = trees.filter(function (t) { return t.ai && t.ai.pendiente && t.server_id; });
+    var pend = trees.filter(function (t) {
+      if (!t.server_id || !t.ai) return false;
+      return t.ai.pendiente || (t.ai.result && !t.ai.guardada);
+    });
+
     for (var i = 0; i < pend.length; i++) {
       var t = pend[i];
       try {
+        // (b) ya hay resultado: solo falta subirlo.
+        if (t.ai.result && !t.ai.pendiente) {
+          await this.guardarPrediccion(t.server_id, t.ai.result);
+          t.ai.guardada = true;
+          await this.store.putTree(t);
+          continue;
+        }
+
+        // (a) hay que analizarlo ahora.
         var fotos = await this.store.photosOf(t.local_id);
         var imgs = [];
         for (var j = 0; j < fotos.length; j++) {
           if (fotos[j].blob) imgs.push(await blobABase64(fotos[j].blob));
         }
-        if (!imgs.length) { t.ai.pendiente = false; await this.store.putTree(t); continue; }
+        if (!imgs.length) {
+          t.ai.pendiente = false;
+          await this.store.putTree(t);
+          continue;
+        }
         var r = await this.reconocer(imgs);
-        t.ai = { pendiente: false, result: r };
-        await this.store.putTree(t);
+        // Se guarda en el servidor ANTES de marcarlo como resuelto: si esta
+        // llamada falla, el registro sigue en la lista y se reintenta.
         await this.guardarPrediccion(t.server_id, r);
+        t.ai = { pendiente: false, result: r, guardada: true };
+        await this.store.putTree(t);
         this.emit({ tipo: 'ia-lista', tree: t });
       } catch (e) {
-        console.warn('[sync] IA diferida fallo, se reintentara', e);
+        console.warn('[sync] IA pendiente, se reintentara', e);
       }
     }
   };
