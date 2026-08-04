@@ -33,3 +33,8 @@
 --                             {{condicion}} {{anio}} con los datos del arbol.
 --   forest_plantilla_guardar/obtener  admin
 --   forest_qr_resolver        reescrita para componer plantilla + contenido.
+
+-- Correccion posterior: forest_get_arbol_publico (la via antigua ?codigo=)
+-- filtraba solo por estado APROBADO y desconocia los tipos de arbol, asi que
+-- un arbol de MANEJO aprobado habria quedado legible publicamente. Se le anade
+-- "and t.tipo = 'PUBLICO'".
