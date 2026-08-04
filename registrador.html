@@ -109,6 +109,12 @@
   .photo-slot .guardada .ic{width:12px;height:12px;}
   .photo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .condicion-chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .tipo-opciones{display:flex;flex-direction:column;gap:8px;}
+  .tipo-op{border:1px solid var(--border);background:#fff;border-radius:10px;padding:11px 13px;
+    text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--text);width:100%;}
+  .tipo-op b{font-size:14px;}
+  .tipo-op span{font-size:12px;color:var(--muted);line-height:1.35;}
+  .tipo-op.selected{border-color:var(--primary);border-width:2px;background:var(--secondary-container);}
   .gps-box{display:flex;align-items:center;gap:14px;}
   .gps-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
   .gps-dot.good{background:var(--verde);} .gps-dot.mid{background:var(--ambar);} .gps-dot.bad{background:var(--rojo);} .gps-dot.none{background:var(--border);}
@@ -909,8 +915,8 @@ async function startNewTree(){
     sync: 'local',
     quiere_enviar: false,
     base_updated_at: null,
-    data: { lat:null, lng:null, precision_m:null, capturado_en:null, altura_m:null, dap_cm:null,
-            diametro_copa_m:null, condicion:null, observaciones:null,
+    data: { tipo:'PUBLICO', lat:null, lng:null, precision_m:null, capturado_en:null, altura_m:null,
+            dap_cm:null, diametro_copa_m:null, condicion:null, observaciones:null,
             nombre_comun_declarado:null, nombre_cientifico_tentativo:null },
     ai: { pendiente:false, result:null },
     conflicto: null, error:null, intentos:0,
@@ -1125,8 +1131,20 @@ async function avisarCercanos(){
 
 function renderPasoMediciones(wrap){
   const d = wizardTree.data;
+  const d_tipo = () => d.tipo || 'PUBLICO';
   const condiciones = [['sano','Sano'],['danado','Dañado'],['seco','Seco'],['muerto','Muerto'],['no_determinado','No determinado']];
+  const tipos = [
+    ['PUBLICO','Público','Parque o vía urbana. Tendrá ficha abierta al público con su QR.'],
+    ['MANEJO','Manejo forestal','Área de forestación o producción. Sus datos no se publican.'],
+  ];
   wrap.innerHTML = `
+    <div class="field">
+      <label>Tipo de árbol</label>
+      <div class="tipo-opciones">${tipos.map(([v,t,d]) => `
+        <button type="button" class="tipo-op ${(d_tipo()===v)?'selected':''}" data-tipo="${v}">
+          <b>${t}</b><span>${d}</span>
+        </button>`).join('')}</div>
+    </div>
     <div class="field"><label for="mAltura">Altura estimada (m)</label><input type="number" inputmode="decimal" step="0.1" id="mAltura" class="field-full" value="${d.altura_m ?? ''}"></div>
     <div class="field"><label for="mDap">Circunferencia o DAP (cm)</label><input type="number" inputmode="decimal" step="0.1" id="mDap" class="field-full" value="${d.dap_cm ?? ''}"></div>
     <div class="field"><label for="mCopa">Diámetro de copa (m, opcional)</label><input type="number" inputmode="decimal" step="0.1" id="mCopa" class="field-full" value="${d.diametro_copa_m ?? ''}"></div>
@@ -1139,6 +1157,10 @@ function renderPasoMediciones(wrap){
   wrap.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
     wizardTree.data.condicion = b.dataset.cond;
     wrap.querySelectorAll('[data-cond]').forEach(x => x.classList.toggle('selected', x===b));
+  }));
+  wrap.querySelectorAll('[data-tipo]').forEach(b => b.addEventListener('click', () => {
+    wizardTree.data.tipo = b.dataset.tipo;
+    wrap.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('selected', x===b));
   }));
 }
 
@@ -1393,6 +1415,7 @@ function renderPasoRevision(wrap){
       <div class="summary-row"><span>DAP</span><b>${d.dap_cm ?? '—'} cm</b></div>
       <div class="summary-row"><span>Condición</span><b>${escapeHtml(d.condicion || '—')}</b></div>
       <div class="summary-row"><span>Especie tentativa</span><b>${escapeHtml(d.nombre_comun_declarado || 'No identificada')}</b></div>
+      <div class="summary-row"><span>Tipo</span><b>${d.tipo === 'MANEJO' ? 'Manejo forestal (sin ficha pública)' : 'Público (con ficha y QR)'}</b></div>
     </div>
     ${wizardTree.ai?.pendiente ? `<div class="warn-banner">${ic('schedule')}<div>El análisis de IA quedará en cola y se ejecutará al reconectar. No hace falta esperarlo.</div></div>` : ''}
     <div class="warn-banner ${navigator.onLine ? 'info' : ''}">

@@ -43,7 +43,7 @@
     return 'PDE-2026-' + String(estado.secuencia).padStart(6, '0');
   }
 
-  var CAMPOS = ['lat', 'lng', 'precision_m', 'capturado_en', 'altura_m', 'dap_cm',
+  var CAMPOS = ['tipo', 'lat', 'lng', 'precision_m', 'capturado_en', 'altura_m', 'dap_cm',
     'diametro_copa_m', 'condicion', 'observaciones', 'nombre_comun_declarado',
     'nombre_cientifico_tentativo'];
 

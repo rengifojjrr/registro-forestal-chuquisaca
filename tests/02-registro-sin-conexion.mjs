@@ -137,6 +137,9 @@ await page.waitForSelector('#mAltura');
 await page.fill('#mAltura', '12.5');
 await page.fill('#mDap', '48');
 await page.click('[data-cond="sano"]');
+// El tipo se elige en campo: este va a un area de forestacion.
+check(await page.locator('[data-tipo="MANEJO"]').count() === 1, 'el paso de mediciones ofrece elegir el tipo de árbol');
+await page.click('[data-tipo="MANEJO"]');
 await page.click('#btnWizardNext');
 
 await page.waitForTimeout(700);
@@ -181,6 +184,8 @@ est = await ultimoLocal();
 check(est.sync === 'sincronizado', 'el registro se sincroniza al recuperar la senal', JSON.stringify({ sync: est.sync, error: est.error }));
 check(/^PDE-2026-\d{6}$/.test(est.codigo || ''), 'el servidor asigna el codigo oficial', est.codigo);
 check(est.estado === 'ENVIADO', 'queda enviado a revision del supervisor', est.estado);
+const tipoServidor = await page.evaluate(() => window.__backendSimulado.arboles[0].tipo);
+check(tipoServidor === 'MANEJO', 'el tipo elegido en campo llega al servidor', String(tipoServidor));
 check(est.fotosSubidas === 3, `las 3 fotos se subieron (${est.fotosSubidas})`);
 check(est.iaPendiente === false, 'el analisis de IA pendiente se ejecuto al reconectar');
 

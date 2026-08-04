@@ -38,3 +38,10 @@
 -- filtraba solo por estado APROBADO y desconocia los tipos de arbol, asi que
 -- un arbol de MANEJO aprobado habria quedado legible publicamente. Se le anade
 -- "and t.tipo = 'PUBLICO'".
+
+-- Migracion forest_tipo_en_sincronizacion_y_cambio:
+--   forest_sync_tree     acepta 'tipo' en el payload, para que el registrador
+--                        lo elija en campo y viaje con el registro.
+--   forest_cambiar_tipo  admin o supervisor cambian el tipo despues; queda en
+--                        auditoria porque un arbol que pasa a MANEJO deja de
+--                        ser visible al escanear su QR.

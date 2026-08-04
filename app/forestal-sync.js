@@ -19,7 +19,7 @@
   var ESTADOS_EDITABLES = ['BORRADOR', 'REQUIERE_CORRECCION'];
   var MAX_INTENTOS = 5;
 
-  var CAMPOS = ['lat', 'lng', 'precision_m', 'capturado_en', 'altura_m', 'dap_cm',
+  var CAMPOS = ['tipo', 'lat', 'lng', 'precision_m', 'capturado_en', 'altura_m', 'dap_cm',
     'diametro_copa_m', 'condicion', 'observaciones', 'nombre_comun_declarado',
     'nombre_cientifico_tentativo'];
 

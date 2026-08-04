@@ -387,9 +387,35 @@ async function abrirFichaArbol(treeId){
     <div class="row"><span class="hint">Condición</span><b>${escapeHtml(t.condicion||'—')}</b></div>
     <div class="row"><span class="hint">Ubicación GPS</span><b>${t.lat!=null ? t.lat.toFixed(5)+', '+t.lng.toFixed(5) : '—'} (±${t.precision_m??'?'} m)</b></div>
     <div class="row"><span class="hint">Observaciones</span><b>${escapeHtml(t.observaciones||'—')}</b></div>
+    <div class="row" style="justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <span class="hint">Tipo de árbol</span>
+      <select id="fichaTipo" style="min-width:190px;">
+        <option value="PUBLICO" ${t.tipo!=='MANEJO'?'selected':''}>Público (ficha y QR abiertos)</option>
+        <option value="MANEJO" ${t.tipo==='MANEJO'?'selected':''}>Manejo forestal (sin ficha pública)</option>
+      </select>
+    </div>
+    <p class="hint" style="margin-top:6px;">Al pasar un árbol a manejo forestal, su ficha pública deja de estar disponible de inmediato para quien escanee el QR.</p>
     ${data.reviews?.length ? `<div style="margin-top:10px;"><b class="hint">Revisiones</b>${data.reviews.map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;"><span>${escapeHtml(r.decision)}</span><span class="hint">${escapeHtml(r.comentario||'')}</span></div>`).join('')}</div>` : ''}
     <div id="fichaModalPublico" style="margin-top:14px;"></div>
   `;
+  document.getElementById('fichaTipo').addEventListener('change', async (e) => {
+    const nuevo = e.target.value;
+    const seguir = await window.ForestalUI.confirmar(
+      nuevo === 'MANEJO' ? 'Pasar a manejo forestal' : 'Pasar a árbol público',
+      nuevo === 'MANEJO'
+        ? 'Su ficha pública dejará de verse al escanear el QR. La placa sigue siendo válida.'
+        : 'Su ficha pasará a ser visible para cualquiera que escanee el QR, si está aprobado.',
+      'Cambiar tipo');
+    if(!seguir){ e.target.value = t.tipo || 'PUBLICO'; return; }
+    const { data, error } = await supabase.rpc('forest_cambiar_tipo', { p_tree_id: treeId, p_tipo: nuevo, p_motivo: null });
+    if(error){
+      window.ForestalUI.toast('No se pudo cambiar: ' + error.message, 'err');
+      e.target.value = t.tipo || 'PUBLICO'; return;
+    }
+    t.tipo = nuevo;
+    window.ForestalUI.toast(data?.status === 'sin_cambios' ? 'Ya tenía ese tipo.' : 'Tipo actualizado.', 'ok');
+  });
+
   const photosWrap = document.getElementById('fichaModalPhotos');
   if(!data.photos?.length){ photosWrap.innerHTML = '<p class="hint">Sin fotos.</p>'; }
   for(const p of (data.photos||[])){
